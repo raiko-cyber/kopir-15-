@@ -1,0 +1,193 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrgType {
+  HOSPITAL
+  CLINIC
+  CENTER
+  UNIVERSITY
+  ADMIN
+}
+
+enum Role {
+  HOSPITAL
+  CLINIC
+  PATIENT
+  CENTER
+  UNIVERSITY
+  ADMIN
+}
+
+enum Diagnosis {
+  MI
+  STROKE
+  T2DM
+}
+
+enum PatientStatus {
+  TRANSFERRED
+  ACCEPTED
+  APPOINTED
+  REGISTERED
+}
+
+enum FlagAction {
+  RAISED
+  CLEARED
+}
+
+model Organization {
+  id               String    @id @default(cuid())
+  type             OrgType
+  nameRu           String
+  nameKk           String
+  createdAt        DateTime  @default(now())
+  users            User[]
+  hospitalPatients Patient[] @relation("hospital")
+  clinicPatients   Patient[] @relation("clinic")
+}
+
+model User {
+  id             String            @id @default(cuid())
+  login          String            @unique
+  passwordHash   String
+  role           Role
+  organizationId String?
+  organization   Organization?     @relation(fields: [organizationId], references: [id])
+  patientId      String?           @unique
+  patient        Patient?          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  isActive       Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  sessions       Session[]
+  statusChanges  StatusChange[]
+  comments       ClinicComment[]
+  flagEvents     WorseFlagEvent[]
+  attempts       TrainingAttempt[]
+  createdPatients Patient[]        @relation("createdBy")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+/// Только вымышленные данные. Полей ФИО, ИИН и телефона нет намеренно.
+model Patient {
+  id              String           @id @default(cuid())
+  code            String           @unique
+  diagnosis       Diagnosis
+  dischargeDate   DateTime         @db.Date
+  hospitalId      String
+  hospital        Organization     @relation("hospital", fields: [hospitalId], references: [id])
+  clinicId        String
+  clinic          Organization     @relation("clinic", fields: [clinicId], references: [id])
+  recommendations String
+  doctorVerified  Boolean
+  status          PatientStatus    @default(TRANSFERRED)
+  appointmentAt   DateTime?
+  registeredAt    DateTime?
+  worseFlag       Boolean          @default(false)
+  worseFlagAt     DateTime?
+  createdById     String?
+  createdBy       User?            @relation("createdBy", fields: [createdById], references: [id])
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  user            User?
+  statusChanges   StatusChange[]
+  comments        ClinicComment[]
+  surveys         SurveyResponse[]
+  flagEvents      WorseFlagEvent[]
+
+  @@index([clinicId])
+  @@index([hospitalId])
+}
+
+model StatusChange {
+  id         String         @id @default(cuid())
+  patientId  String
+  patient    Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  fromStatus PatientStatus?
+  toStatus   PatientStatus
+  userId     String?
+  user       User?          @relation(fields: [userId], references: [id])
+  at         DateTime       @default(now())
+}
+
+model ClinicComment {
+  id        String   @id @default(cuid())
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  text      String
+  at        DateTime @default(now())
+}
+
+model SurveyResponse {
+  id          String   @id @default(cuid())
+  patientId   String
+  patient     Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  gotMedicine Boolean
+  knowsDate   Boolean
+  feltWorse   Boolean
+  at          DateTime @default(now())
+}
+
+model WorseFlagEvent {
+  id        String     @id @default(cuid())
+  patientId String
+  patient   Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  action    FlagAction
+  userId    String?
+  user      User?      @relation(fields: [userId], references: [id])
+  comment   String?
+  at        DateTime   @default(now())
+}
+
+/// Учебная задача «Кому позвонить первым?» — только вымышленные случаи.
+model TrainingCase {
+  id            String            @id @default(cuid())
+  order         Int
+  titleRu       String
+  titleKk       String
+  cases         Json
+  correctLabel  String
+  explanationRu String
+  explanationKk String
+  attempts      TrainingAttempt[]
+}
+
+model TrainingAttempt {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  caseId    String
+  case      TrainingCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  answer    String
+  isCorrect Boolean
+  at        DateTime     @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  at        DateTime @default(now())
+  userId    String?
+  userLogin String?
+  role      Role?
+  action    String
+  entity    String?
+  entityId  String?
+  details   Json?
+
+  @@index([at])
+}
