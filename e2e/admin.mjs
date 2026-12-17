@@ -3,6 +3,7 @@ import { chromium } from "playwright-core";
 import { PrismaClient } from "@prisma/client";
 const BASE = process.env.BASE_URL || "http://localhost:3000";
 const PW = process.env.DEMO_PASSWORD;
+const ADMIN_PW = process.env.ADMIN_PASSWORD;
 const prisma = new PrismaClient();
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 const results = [];
@@ -23,7 +24,8 @@ async function submit(page, sel) {
 }
 
 try {
-  const A = await tryLogin("admin", PW);
+  check("admin не входит с общим демо-паролем", !(await tryLogin("admin", PW)).ok);
+  const A = await tryLogin("admin", ADMIN_PW);
   check("admin входит", A.ok);
   await A.page.goto(BASE + "/admin?tab=users");
   check("список пользователей", await A.page.locator("[data-testid=users] li").count() >= 9);

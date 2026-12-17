@@ -19,7 +19,7 @@ const roles = { hospital1: "/hospital", clinic1: "/clinic", "P-0001": "/patient"
 for (const [user, path] of Object.entries(roles)) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
-  await login(page, user);
+  await login(page, user, user === "admin" ? process.env.ADMIN_PASSWORD : PW);
   check(user + " -> " + path, new URL(page.url()).pathname === path);
   check(user + " видит пометку демо", await page.getByText("Демонстрационные данные").count() > 0);
   await ctx.close();

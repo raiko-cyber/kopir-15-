@@ -42,7 +42,7 @@ try {
   await P.page.click("[data-testid=survey] button[type=submit]");
   await P.page.waitForURL((u) => u.search.includes("ok=1"), { timeout: 15000 });
   const alert = await P.page.locator("[data-testid=worse-alert]").innerText().catch(() => "");
-  check("после «стало хуже» — текст про 103", alert.includes("Поликлиника получила сигнал. Если состояние резко ухудшилось, звоните 103"), alert);
+  check("после «стало хуже» — текст про 103", alert.includes("угрожающие симптомы") && alert.includes("звоните 103"), alert);
   const p1db = await prisma.patient.findUniqueOrThrow({ where: { id: p1.id } });
   check("в базе стоит отметка", p1db.worseFlag === true);
   for (const u of ["/clinic", "/center", "/university", "/admin", "/hospital", "/clinic/patients/" + p1.id])
