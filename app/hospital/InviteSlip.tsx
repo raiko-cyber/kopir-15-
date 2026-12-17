@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Issued } from "@/lib/patientInvite";
+import { qrPath } from "@/lib/qr";
 
 type T = (k: string, v?: Record<string, string | number>) => string;
 
@@ -10,6 +11,9 @@ export function InviteSlip({ invite, t, lang }: { invite: Issued; t: T; lang: st
   const expires = new Intl.DateTimeFormat(lang === "kk" ? "kk-KZ" : "ru-RU", { timeZone: "Asia/Almaty", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(invite.expires));
   const [site, setSite] = useState("");
   useEffect(() => setSite(window.location.origin), []);
+  // В QR только адрес страницы первого входа. Кода входа в нём нет.
+  const url = site ? site + "/login/first" : "";
+  const qr = url ? qrPath(url) : null;
   function print() {
     box.current?.classList.add("printing");
     window.print();
@@ -18,12 +22,23 @@ export function InviteSlip({ invite, t, lang }: { invite: Issued; t: T; lang: st
   return (
     <div ref={box} className="print-slip rounded-2xl border-2 border-dashed border-brand-600 bg-white px-4 py-3.5 space-y-2" data-testid="invite-slip">
       <p className="font-bold text-lg text-brand-800">{t("inv.slipTitle")}</p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 items-baseline">
+      <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 items-baseline flex-1 min-w-[15rem]">
         <dt className="text-slate-700">{t("inv.site")}</dt><dd className="font-semibold break-all">{site}/login/first</dd>
         <dt className="text-slate-700">{t("field.code")}</dt><dd className="font-semibold">{invite.patientCode}</dd>
         <dt className="text-slate-700">{t("inv.code")}</dt><dd className="text-2xl font-bold tracking-[.18em] font-mono" data-testid="invite-code">{invite.code}</dd>
         <dt className="text-slate-700">{t("inv.until")}</dt><dd className="font-semibold">{expires}</dd>
       </dl>
+      {qr && (
+        <figure className="text-center" data-testid="invite-qr" data-url={url}>
+          <svg viewBox={"0 0 " + qr.n + " " + qr.n} width="132" height="132" role="img" aria-label={t("inv.qrAlt")} shapeRendering="crispEdges">
+            <rect width={qr.n} height={qr.n} fill="#fff" />
+            <path d={qr.d} fill="#000" />
+          </svg>
+          <figcaption className="text-sm text-slate-700 max-w-[132px]">{t("inv.qrNote")}</figcaption>
+        </figure>
+      )}
+      </div>
       <p className="text-base text-slate-700">{t("inv.slipNote")}</p>
       <p className="no-print text-base font-semibold text-brand-800">{t("inv.once")}</p>
       <button type="button" onClick={print} className="no-print btn metal-silver !min-h-10 !px-4 !py-1.5">{t("inv.print")}</button>

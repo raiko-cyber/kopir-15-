@@ -51,9 +51,16 @@ try {
   check("после передачи виден код из 8 символов", /^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code1), code1);
   check("на листке есть кнопка «Распечатать»", await H.getByRole("button", { name: "Распечатать" }).count() > 0);
   check("на листке нет диагноза и рекомендаций", !/(Инсульт|давления)/.test(await H.locator("[data-testid=invite-slip]").first().innerText()));
+  const qr = H.locator("[data-testid=invite-qr]").first();
+  const qrUrl = await qr.getAttribute("data-url");
+  check("на листке есть QR", (await qr.locator("svg path").count()) === 1 && (await qr.locator("svg path").getAttribute("d")).length > 500);
+  check("QR ведёт на страницу первого входа", qrUrl === BASE + "/login/first", qrUrl);
+  const slipCode = (await H.locator("[data-testid=invite-code]").first().innerText()).trim();
+  check("в QR нет кода входа", !qrUrl.includes(slipCode) && !qrUrl.includes(slipCode.replace("-", "")) && !qrUrl.includes("?"));
+  check("на листке код пациента, код входа и адрес", await H.locator("[data-testid=invite-slip]").first().innerText().then((s) => s.includes("/login/first") && s.includes(slipCode)));
   await H.emulateMedia({ media: "print" });
   const printVis = await H.evaluate(() => { const s = document.querySelector(".print-slip"); s.classList.add("printing");
-    const r = [getComputedStyle(s.querySelector("[data-testid=invite-code]")).visibility, getComputedStyle(document.querySelector("h2")).visibility, getComputedStyle(s.querySelector("button")).display];
+    const r = [getComputedStyle(s.querySelector("[data-testid=invite-code]")).visibility === "visible" && getComputedStyle(s.querySelector("[data-testid=invite-qr] svg")).visibility === "visible" ? "visible" : "hidden", getComputedStyle(document.querySelector("h2")).visibility, getComputedStyle(s.querySelector("button")).display];
     s.classList.remove("printing"); return r; });
   await H.emulateMedia({ media: "screen" });
   check("при печати виден только листок, без кнопки", printVis[0] === "visible" && printVis[1] === "hidden" && printVis[2] === "none", printVis.join(","));
