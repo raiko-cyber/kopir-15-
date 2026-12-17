@@ -89,3 +89,12 @@ h1, h2 { letter-spacing: -.022em; line-height: 1.15; text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) {
   .btn, .login-body, .elastic-line path { transition: none; }
 }
+
+/* Печать листка с кодом пациента: на бумаге только он */
+@media print {
+  html:has(.print-slip.printing), body:has(.print-slip.printing) { background: #fff !important; }
+  body:has(.print-slip.printing) * { visibility: hidden !important; }
+  html body .print-slip.printing, html body .print-slip.printing * { visibility: visible !important; }
+  html body .print-slip.printing { position: fixed; left: 0; top: 0; width: 100%; border-color: #000; }
+  html body .print-slip.printing .no-print { display: none !important; }
+}

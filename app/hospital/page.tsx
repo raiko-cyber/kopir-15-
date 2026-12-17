@@ -7,6 +7,7 @@ import { patientScope } from "@/lib/permissions";
 import { deadlineInfo, registeredOnTime } from "@/lib/rules";
 import { StatusBadge, DeadlineBadge } from "@/components/Badges";
 import { TransferForm } from "./TransferForm";
+import { InviteButton } from "./InviteButton";
 
 export default async function HospitalPage() {
   const user = await requireRole("HOSPITAL");
@@ -17,7 +18,7 @@ export default async function HospitalPage() {
     prisma.patient.findMany({
       where: patientScope(user), // только пациенты своего стационара
       orderBy: [{ createdAt: "desc" }],
-      select: { id: true, code: true, diagnosis: true, dischargeDate: true, status: true, registeredAt: true, worseFlag: true, clinic: true },
+      select: { id: true, code: true, diagnosis: true, dischargeDate: true, status: true, registeredAt: true, worseFlag: true, clinic: true, user: { select: { id: true } } },
     }),
   ]);
   const today = todayAlmaty();
@@ -25,6 +26,7 @@ export default async function HospitalPage() {
     <div className="space-y-8">
       <TransferForm
         dict={dict}
+        lang={lang}
         clinics={clinics.map((c) => ({ id: c.id, name: orgName(c, lang) }))}
         today={almatyDateString()}
         minDate={addDays(today, -30).toISOString().slice(0, 10)}
@@ -47,7 +49,9 @@ export default async function HospitalPage() {
                 <span className="flex flex-wrap gap-2 ml-auto">
                   <StatusBadge status={p.status} t={t} />
                   <DeadlineBadge info={info} onTime={registeredOnTime(p)} t={t} />
+                  {p.user && <span className="rounded-full border-2 border-brand-600 bg-brand-50 px-3 py-0.5 font-semibold text-brand-800" data-testid="has-account">{t("inv.hasAccount")}</span>}
                 </span>
+                {!p.user && <InviteButton patientId={p.id} dict={dict} lang={lang} />}
               </li>
             );
           })}

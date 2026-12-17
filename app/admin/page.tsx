@@ -13,7 +13,7 @@ const box = "panel space-y-3";
 const inp = "field";
 const btn2 = "btn metal-silver !min-h-10 !px-4 !py-1.5"; // в длинных списках — без WebGL
 const PAGE = 50;
-const ACTIONS = ["LOGIN", "LOGIN_FAILED", "LOGOUT", "VIEW", "CREATE", "UPDATE", "DENIED", "RESET_REQUEST", "RESET_CODE_FAILED", "RESET_LIMIT", "RESET_MAIL_FAILED", "PASSWORD_RESET"];
+const ACTIONS = ["LOGIN", "LOGIN_FAILED", "LOGOUT", "VIEW", "CREATE", "UPDATE", "DENIED", "RESET_REQUEST", "RESET_CODE_FAILED", "RESET_LIMIT", "RESET_MAIL_FAILED", "PASSWORD_RESET", "INVITE_ISSUED", "INVITE_FAILED", "PATIENT_ACTIVATED"];
 
 export default async function AdminPage({ searchParams }: {
   searchParams: Promise<{ tab?: string; ok?: string; err?: string; action?: string; user?: string; page?: string }>;

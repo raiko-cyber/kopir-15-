@@ -129,6 +129,7 @@ model Patient {
   comments        ClinicComment[]
   surveys         SurveyResponse[]
   flagEvents      WorseFlagEvent[]
+  invites         PatientInvite[]
 
   @@index([clinicId])
   @@index([hospitalId])
@@ -212,4 +213,22 @@ model AuditLog {
   details   Json?
 
   @@index([at])
+}
+
+/// Одноразовый код первого входа пациента. Выдаёт больница пациента. В базе только хеши кода и токена.
+model PatientInvite {
+  id          String    @id @default(cuid())
+  patientId   String
+  patient     Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  codeHash    String
+  expiresAt   DateTime
+  attempts    Int       @default(0)
+  verifiedAt  DateTime?
+  tokenHash   String?   @unique
+  /// Код больше не действует: вход создан или выдан новый код
+  usedAt      DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  @@index([patientId, createdAt])
 }

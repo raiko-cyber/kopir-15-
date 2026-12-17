@@ -42,7 +42,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 </div>
               </form>
             )}
-            <p className="text-base leading-snug"><Link href="/login/forgot" className="font-semibold underline underline-offset-4 text-white hover:text-brand-100">{t("login.forgot")}</Link></p>
+            <p className="text-base leading-snug flex flex-wrap gap-x-5 gap-y-2">
+              <Link href="/login/forgot" className="font-semibold underline underline-offset-4 text-white hover:text-brand-100">{t("login.forgot")}</Link>
+              <Link href="/login/first" className="font-semibold underline underline-offset-4 text-white hover:text-brand-100">{t("login.firstTime")}</Link>
+            </p>
           </LoginForm>
         </div>
 

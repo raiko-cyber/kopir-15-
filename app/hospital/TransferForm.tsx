@@ -3,12 +3,13 @@ import { useActionState } from "react";
 import { transferPatient, type TransferState } from "./actions";
 import { MetalButton } from "@/components/metal/Metal";
 import { translate, type Dict } from "@/lib/translate";
+import { InviteSlip } from "./InviteSlip";
 
-type Props = { dict: Dict; clinics: { id: string; name: string }[]; today: string; minDate: string };
+type Props = { dict: Dict; lang: string; clinics: { id: string; name: string }[]; today: string; minDate: string };
 
 const input = "field";
 
-export function TransferForm({ dict, clinics, today, minDate }: Props) {
+export function TransferForm({ dict, lang, clinics, today, minDate }: Props) {
   const t = (k: string, v?: Record<string, string | number>) => translate(dict, k, v);
   const [state, action, pending] = useActionState<TransferState, FormData>(transferPatient, {});
   const v = state.values ?? {};
@@ -20,6 +21,7 @@ export function TransferForm({ dict, clinics, today, minDate }: Props) {
           ✔ {t("hosp.ok", { code: state.ok })}
         </p>
       )}
+      {state.ok && state.invite && <InviteSlip invite={state.invite} t={t} lang={lang} />}
       {state.error && (
         <p role="alert" className="rounded-2xl bg-red-50 border border-red-600 text-red-900 px-4 py-2.5 font-semibold">
           {t(state.error)}

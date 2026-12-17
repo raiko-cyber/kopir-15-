@@ -11,9 +11,9 @@ import { submitSurvey } from "./actions";
 
 const box = "panel space-y-3";
 
-export default async function PatientPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; worse?: string }> }) {
+export default async function PatientPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; worse?: string; welcome?: string }> }) {
   const user = await requireRole("PATIENT");
-  const { ok, err } = await searchParams;
+  const { ok, err, welcome } = await searchParams;
   if (!user.patientId) return null;
   // Только свои данные: id берётся из сессии
   const p = await prisma.patient.findUniqueOrThrow({
@@ -39,6 +39,7 @@ export default async function PatientPage({ searchParams }: { searchParams: Prom
           <a href="tel:103" className="block mt-3 w-fit rounded-full bg-red-700 text-white px-6 py-2.5">📞 103</a>
         </div>
       )}
+      {welcome && <p role="status" className="rounded-2xl bg-emerald-50 border border-emerald-600 text-emerald-950 px-4 py-2.5 font-semibold">✔ {t("p.welcome")}</p>}
       {ok && !p.worseFlag && <p role="status" className="rounded-2xl bg-emerald-50 border border-emerald-600 text-emerald-950 px-4 py-2.5 font-semibold">✔ {t("p.thanks")}</p>}
       {err && <p role="alert" className="rounded-2xl bg-red-50 border border-red-600 text-red-900 px-4 py-2.5 font-semibold">{t(err.startsWith("perr.") ? err : "err.generic")}</p>}
 

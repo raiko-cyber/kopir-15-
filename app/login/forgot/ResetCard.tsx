@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { MetalSkin } from "@/components/metal/Metal";
 
 /** Карточка восстановления пароля в стиле страницы входа */
-export function ResetCard({ title, step, stepLabel, back, children }: { title: string; step: number; stepLabel: string; back: string; children: ReactNode }) {
+export function ResetCard({ title, step, total = 3, stepLabel, back, children }: { title: string; step: number; total?: number; stepLabel: string; back: string; children: ReactNode }) {
   return (
     <>
       <div className="scene scene-deep" aria-hidden />
@@ -13,7 +13,7 @@ export function ResetCard({ title, step, stepLabel, back, children }: { title: s
           <div className="space-y-5">
             <div className="flex items-center gap-4">
               <span className="metal metal-silver shrink-0 grid place-items-center w-14 h-14 rounded-2xl text-xl font-bold" aria-hidden>
-                <MetalSkin tone="silver" /><span>{step}/3</span>
+                <MetalSkin tone="silver" /><span>{step}/{total}</span>
               </span>
               <div>
                 <h1 className="text-2xl font-bold">{title}</h1>

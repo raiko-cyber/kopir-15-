@@ -5,8 +5,9 @@ import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { addDays, dateOnly, todayAlmaty } from "@/lib/dates";
+import { issueInvite, type Issued } from "@/lib/patientInvite";
 
-export type TransferState = { ok?: string; error?: string; values?: Record<string, string> };
+export type TransferState = { ok?: string; error?: string; values?: Record<string, string>; invite?: Issued | null };
 const DIAGS = ["MI", "STROKE", "T2DM"] as const;
 
 export async function transferPatient(_prev: TransferState, fd: FormData): Promise<TransferState> {
@@ -35,6 +36,7 @@ export async function transferPatient(_prev: TransferState, fd: FormData): Promi
   if (values.recommendations.length < 5 || values.recommendations.length > 2000) return fail("err.rec");
   if (values.doctorVerified !== "on") return fail("err.verified");
 
+  let patientId: string;
   try {
     const p = await prisma.$transaction(async (tx) => {
       const p = await tx.patient.create({
@@ -48,12 +50,26 @@ export async function transferPatient(_prev: TransferState, fd: FormData): Promi
       return p;
     });
     await audit(user, "CREATE", "patient", p.id, { code: p.code, clinicId: clinic.id });
+    patientId = p.id;
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return fail("err.codeTaken");
     console.error(e);
     return fail("err.generic");
   }
+  // Одноразовый код первого входа: показывается больнице один раз, в базе только хеш
+  const invite = await issueInvite(user, patientId);
   revalidatePath("/hospital");
   revalidatePath("/clinic");
-  return { ok: values.code };
+  return { ok: values.code, invite };
+}
+
+export type InviteState = { invite?: Issued | null; error?: string };
+
+/** «Выдать новый код»: старый код гаснет. Только своя больница и только пока у пациента нет входа. */
+export async function newInvite(_prev: InviteState, fd: FormData): Promise<InviteState> {
+  const user = await requireRole("HOSPITAL");
+  const invite = await issueInvite(user, String(fd.get("patientId") ?? ""));
+  if (!invite) return { error: "inv.errIssue" };
+  revalidatePath("/hospital");
+  return { invite };
 }
