@@ -76,14 +76,14 @@ try {
   // попытка перескочить (подменяем поле формы в браузере — сервер должен отказать)
   await C1.page.evaluate(() => { const f = document.querySelector("[data-action=appoint]").form; f.querySelector("input[name=to]").value = "REGISTERED"; });
   await submitAndWait(C1.page, "[data-action=appoint]");
-  check("сервер не даёт перескочить статус", await C1.page.getByText("переход не разрешён").count() > 0);
+  check("сервер не даёт перескочить статус", await C1.page.getByText("переход не разрешён").first().waitFor({ timeout: 8000 }).then(() => true, () => false));
   check("статус остался Принят", (await prisma.patient.findUnique({ where: { id: p.id } })).status === "ACCEPTED");
   await C1.page.goto(BASE + "/clinic/patients/" + p.id);
   await submitAndWait(C1.page, "[data-action=appoint]");
   check("статус -> Записан на приём", (await prisma.patient.findUnique({ where: { id: p.id } })).status === "APPOINTED");
   await submitAndWait(C1.page, "[data-action=register]");
   const after = await prisma.patient.findUnique({ where: { id: p.id } });
-  check("статус -> На учёте, дата учёта записана", after.status === "REGISTERED" && !!after.registeredAt);
+  check("статус -> На наблюдении, дата постановки записана", after.status === "REGISTERED" && !!after.registeredAt);
   check("история: 4 статуса", (await prisma.statusChange.count({ where: { patientId: p.id } })) === 4);
   await H.page.reload();
   check("стационар видит новый статус", await H.page.locator('li[data-code="' + CODE + '"] [data-status=REGISTERED]').count() === 1);

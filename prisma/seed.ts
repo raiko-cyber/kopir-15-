@@ -76,32 +76,46 @@ async function main() {
   const hospitals = [{ o: h1, u: uH1 }, { o: h2, u: uH2 }];
   const clinics = [{ o: c1, u: uC1 }, { o: c2, u: uC2 }, { o: c3, u: uC3 }];
   const diags: Diagnosis[] = ["MI", "STROKE", "T2DM"];
-  const WORSE = new Set([4, 17, 29, 42, 55]);
+  // 25 вымышленных пациентов, по 4 группам по очереди: в сроке → срок истекает (≤3 дня) → просрочен → на наблюдении.
+  // Даты считаются от сегодняшнего дня, поэтому группы верны в любой день запуска.
+  type Spec = { status: PatientStatus; day: number; regDay?: number };
+  const GROUPS: Spec[][] = [
+    // в сроке: дни 0..11, ещё не на наблюдении
+    [{ status: "APPOINTED", day: 3 }, { status: "TRANSFERRED", day: 0 }, { status: "ACCEPTED", day: 1 }, { status: "ACCEPTED", day: 5 },
+     { status: "APPOINTED", day: 8 }, { status: "TRANSFERRED", day: 10 }, { status: "APPOINTED", day: 11 }],
+    // срок истекает: дни 12..15
+    [{ status: "ACCEPTED", day: 12 }, { status: "TRANSFERRED", day: 13 }, { status: "APPOINTED", day: 14 },
+     { status: "ACCEPTED", day: 15 }, { status: "APPOINTED", day: 13 }, { status: "TRANSFERRED", day: 15 }],
+    // просрочен: день 16 и позже, не на наблюдении
+    [{ status: "ACCEPTED", day: 16 }, { status: "TRANSFERRED", day: 18 }, { status: "APPOINTED", day: 20 },
+     { status: "ACCEPTED", day: 22 }, { status: "TRANSFERRED", day: 24 }, { status: "APPOINTED", day: 25 }],
+    // взят на наблюдение: 5 в срок, 1 с опозданием (день 17)
+    [{ status: "REGISTERED", day: 6, regDay: 4 }, { status: "REGISTERED", day: 10, regDay: 8 }, { status: "REGISTERED", day: 14, regDay: 11 },
+     { status: "REGISTERED", day: 19, regDay: 13 }, { status: "REGISTERED", day: 23, regDay: 17 }, { status: "REGISTERED", day: 25, regDay: 12 }],
+  ];
+  const used = [0, 0, 0, 0];
+  const WORSE = new Set([6, 7, 14]); // «стало хуже» (7 — поликлиника «А»)
   const CLEARED = 10; // пример снятой отметки
   const r = rng(20261215);
 
-  for (let i = 1; i <= 60; i++) {
+  for (let i = 1; i <= 25; i++) {
     const code = "P-" + String(i).padStart(4, "0");
     const hosp = hospitals[(i - 1) % 2];
     const cl = clinics[(i - 1) % 3];
-    const diagnosis = diags[Math.floor(r() * 3)];
-    const day = (i * 7) % 26; // 0..25 дней после выписки
+    const diagnosis = diags[Math.floor((i - 1) / 3) % 3];
+    const g = (i - 1) % 4;
+    const spec = GROUPS[g][used[g]++];
+    const day = spec.day;
     const discharge = addDays(today, -day);
-
-    let status: PatientStatus;
-    const x = r();
-    if (i === 1) status = "APPOINTED";
-    else if (day <= 1) status = x < 0.6 ? "TRANSFERRED" : "ACCEPTED";
-    else if (day <= 15) status = x < 0.15 ? "TRANSFERRED" : x < 0.45 ? "ACCEPTED" : x < 0.75 ? "APPOINTED" : "REGISTERED";
-    else status = x < 0.12 ? "TRANSFERRED" : x < 0.24 ? "ACCEPTED" : x < 0.36 ? "APPOINTED" : "REGISTERED";
+    const status: PatientStatus = spec.status;
 
     const acceptDay = Math.min(day, 1);
-    const apptSetDay = Math.min(day, acceptDay + 1 + Math.floor(r() * 3));
-    let regDay = Math.min(day, Math.max(apptSetDay, 2 + Math.floor(r() * 16))); // 2..17 — часть с опозданием
+    const regDay = spec.regDay ?? day;
+    const apptSetDay = Math.min(day, regDay, acceptDay + 1 + (i % 3));
 
     let appointmentAt: Date | null = null;
     let registeredAt: Date | null = null;
-    if (status === "APPOINTED") appointmentAt = almatyMoment(addDays(today, 1 + Math.floor(r() * 5)), 10, 30);
+    if (status === "APPOINTED") appointmentAt = almatyMoment(addDays(today, 1 + (i % 5)), 10, 30);
     if (status === "REGISTERED") {
       appointmentAt = notFuture(almatyMoment(addDays(discharge, regDay), 9, 30));
       registeredAt = notFuture(almatyMoment(addDays(discharge, regDay), 10, 15));
@@ -192,7 +206,7 @@ async function main() {
         { label: "C", diagnosis: "T2DM", day: 20, status: "REGISTERED", worse: false },
       ],
       correct: "A",
-      ru: "C уже на учёте — звонок не срочный. У A осталось 3 дня, у B — 6 дней. Первым звоним A.",
+      ru: "C уже на наблюдении — звонок не срочный. У A осталось 3 дня, у B — 6 дней. Первым звоним A.",
       kk: "C есепте тұр — қоңырау шұғыл емес. A-ға 3 күн, B-ға 6 күн қалды. Алдымен A-ға қоңырау шаламыз.",
     },
     {

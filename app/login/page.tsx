@@ -2,13 +2,14 @@ import { redirect } from "next/navigation";
 import { getT } from "@/lib/i18n";
 import { getCurrentUser } from "@/lib/auth";
 import { HOME } from "@/lib/permissions";
-import { loginAction } from "./actions";
+import { loginAction, demoLoginAction } from "./actions";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const u = await getCurrentUser();
   if (u) redirect(HOME[u.role]);
   const { t } = await getT();
   const { error } = await searchParams;
+  const demo = process.env.DEMO_LOGIN !== "false";
   const steps = [t("login.step1"), t("login.step2"), t("login.step3")];
   return (
     <div className="glass-scene rounded-3xl px-4 py-10 sm:px-8 sm:py-14">
@@ -17,7 +18,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div aria-hidden className="glass-blob w-64 h-64 bg-white/80 top-1/3 left-1/2" />
 
       <div className="glass rounded-[2rem] p-3 sm:p-4 max-w-5xl mx-auto grid md:grid-cols-2 gap-3 sm:gap-4">
-        <form action={loginAction} className="rounded-[1.5rem] p-6 sm:p-8 space-y-4">
+        <div className="rounded-[1.5rem] p-6 sm:p-8 space-y-4">
+        <form action={loginAction} className="space-y-4">
           <h1 className="text-3xl font-bold text-brand-800">{t("login.title")}</h1>
           <p className="text-slate-700">{t("app.tagline")}</p>
           {error && (
@@ -39,9 +41,26 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             className="w-full rounded-xl bg-brand-800 hover:bg-brand-700 text-white font-bold py-3 text-lg shadow-lg shadow-brand-800/30 transition-colors">
             {t("login.submit")}
           </button>
-          <p className="text-base text-slate-700">{t("login.forgot")}</p>
-          <p className="text-base text-slate-700">{t("login.hint")}</p>
         </form>
+          {demo && (
+            <form action={demoLoginAction} className="space-y-2" data-testid="demo-login">
+              <div className="flex items-center gap-3 text-slate-600 text-base">
+                <span className="h-px flex-1 bg-brand-800/20" />{t("login.demoTitle")}<span className="h-px flex-1 bg-brand-800/20" />
+              </div>
+              <div className="grid sm:grid-cols-2 gap-2">
+                <button type="submit" name="demo" value="hospital"
+                  className="glass-input rounded-xl px-3 py-2.5 font-semibold text-brand-800 hover:bg-white">
+                  {t("login.demoHospital")}
+                </button>
+                <button type="submit" name="demo" value="clinic"
+                  className="glass-input rounded-xl px-3 py-2.5 font-semibold text-brand-800 hover:bg-white">
+                  {t("login.demoClinic")}
+                </button>
+              </div>
+            </form>
+          )}
+          <p className="text-base text-slate-700">{t("login.forgot")}</p>
+        </div>
 
         <aside className="glass-dark rounded-[1.5rem] p-6 sm:p-8 text-white flex flex-col">
           <div className="flex items-center gap-2 font-semibold">
