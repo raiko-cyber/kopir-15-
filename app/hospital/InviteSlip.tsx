@@ -20,27 +20,27 @@ export function InviteSlip({ invite, t, lang }: { invite: Issued; t: T; lang: st
     box.current?.classList.remove("printing");
   }
   return (
-    <div ref={box} className="print-slip rounded-2xl border-2 border-dashed border-brand-600 bg-white px-4 py-3.5 space-y-2" data-testid="invite-slip">
-      <p className="font-bold text-lg text-brand-800">{t("inv.slipTitle")}</p>
+    <div ref={box} className="print-slip rounded-2xl border-2 border-dashed border-brand-600 bg-white px-5 py-4 space-y-3 text-xl leading-snug" data-testid="invite-slip">
+      <p className="font-bold text-2xl text-brand-800">{t("inv.slipTitle")}</p>
       <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 items-baseline flex-1 min-w-[15rem]">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 items-baseline flex-1 min-w-[15rem]">
         <dt className="text-slate-700">{t("inv.site")}</dt><dd className="font-semibold break-all">{site}/login/first</dd>
-        <dt className="text-slate-700">{t("field.code")}</dt><dd className="font-semibold">{invite.patientCode}</dd>
-        <dt className="text-slate-700">{t("inv.code")}</dt><dd className="text-2xl font-bold tracking-[.18em] font-mono" data-testid="invite-code">{invite.code}</dd>
+        <dt className="text-slate-700">{t("field.code")}</dt><dd className="text-2xl font-bold">{invite.patientCode}</dd>
+        <dt className="text-slate-700">{t("inv.code")}</dt><dd className="text-3xl sm:text-4xl font-bold tracking-[.15em] font-mono" data-testid="invite-code">{invite.code}</dd>
         <dt className="text-slate-700">{t("inv.until")}</dt><dd className="font-semibold">{expires}</dd>
       </dl>
       {qr && (
         <figure className="text-center" data-testid="invite-qr" data-url={url}>
-          <svg viewBox={"0 0 " + qr.n + " " + qr.n} width="132" height="132" role="img" aria-label={t("inv.qrAlt")} shapeRendering="crispEdges">
+          <svg viewBox={"0 0 " + qr.n + " " + qr.n} width="168" height="168" role="img" aria-label={t("inv.qrAlt")} shapeRendering="crispEdges">
             <rect width={qr.n} height={qr.n} fill="#fff" />
             <path d={qr.d} fill="#000" />
           </svg>
-          <figcaption className="text-sm text-slate-700 max-w-[132px]">{t("inv.qrNote")}</figcaption>
+          <figcaption className="text-base text-slate-700 max-w-[168px]">{t("inv.qrNote")}</figcaption>
         </figure>
       )}
       </div>
-      <p className="text-base text-slate-700">{t("inv.slipNote")}</p>
-      <p className="no-print text-base font-semibold text-brand-800">{t("inv.once")}</p>
+      <p className="text-slate-800">{t("inv.slipNote")}</p>
+      <p className="no-print text-lg font-semibold text-brand-800">{t("inv.once")}</p>
       <button type="button" onClick={print} className="no-print btn metal-silver !min-h-10 !px-4 !py-1.5">{t("inv.print")}</button>
     </div>
   );

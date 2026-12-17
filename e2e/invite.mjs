@@ -98,6 +98,19 @@ try {
   check("новый код работает (регистр и пробелы не важны)", path(P) === "/login/first/password");
   check("на шаге 2 виден логин пациента", (await P.locator("body").innerText()).includes(C1));
   check("поле пароля — упругое", await P.locator(".elastic input[name=password]").count() === 1);
+  // Закрыл страницу и ввёл код снова: верный код действует, пока вход не создан
+  const R = await (await browser.newContext()).newPage();
+  await enter(R, C1, "ZZZZ-ZZZZ");
+  await enter(R, C1, code2);
+  check("закрыл страницу и ввёл код снова — снова шаг «пароль»", path(R) === "/login/first/password");
+  const invR = await prisma.patientInvite.findFirst({ where: { patientId: p1.id, usedAt: null } });
+  check("после верного кода счётчик ошибок обнулён", invR.attempts === 0 && !invR.lockedUntil);
+  await P.goto(BASE + "/login/first/password");
+  check("старый токен погас: в первой вкладке снова ввод кодов", path(P) === "/login/first");
+  await enter(P, C1, code2);
+  await R.goto(BASE + "/login/first/password");
+  check("токен второй вкладки погас после нового ввода", path(R) === "/login/first");
+  check("первая вкладка снова на шаге «пароль»", path(P) === "/login/first/password");
   await P.evaluate(() => document.querySelector("input[name=password]").removeAttribute("minlength"));
   await P.fill("input[name=password]", "12345");
   await Promise.all([P.waitForURL(/error=weak/), P.click("form:has(input[name=password]) button[type=submit]")]);
@@ -143,9 +156,17 @@ try {
 
   // 5 попыток
   const code3 = await newCode(H, C3);
-  for (let i = 0; i < 5; i++) await enter(P2, C3, "ZZZZ-ZZZZ");
-  await enter(P2, C3, code3);
-  check("после 5 ошибок верный код не принимается", path(P2) === "/login/first");
+  for (let i = 0; i < 5; i++) await enter(P2, C3, "ZZZZ-ZZZZ"); // 5 чужих ошибок
+  const Q = await (await browser.newContext()).newPage();
+  await enter(Q, C3, code3);
+  check("после 5 ошибок верный код не принимается (пауза)", path(Q) === "/login/first");
+  const pauseMsg = await Q.locator("#first-message").innerText();
+  check("ответ тот же, что при ошибке, и с «подождите 15 минут»", pauseMsg === e1 && pauseMsg.includes("подождите 15 минут"), pauseMsg);
+  const lk = await prisma.patientInvite.findFirst({ where: { patientId: p3.id }, orderBy: { createdAt: "desc" } });
+  check("код не сгорел, а встал на паузу 15 минут", !lk.usedAt && lk.lockedUntil > new Date(Date.now() + 14 * 60_000) && lk.lockedUntil < new Date(Date.now() + 16 * 60_000));
+  await prisma.patientInvite.update({ where: { id: lk.id }, data: { lockedUntil: new Date(Date.now() - 1000) } }); // прошло 15 минут
+  await enter(Q, C3, code3);
+  check("после паузы верный код принимается", path(Q) === "/login/first/password");
   // 14 дней
   const code4 = await newCode(H, C3);
   await prisma.patientInvite.updateMany({ where: { patientId: p3.id, usedAt: null }, data: { expiresAt: new Date(Date.now() - 1000) } });
@@ -154,6 +175,34 @@ try {
   // без входа на шаг 2 нельзя
   await P2.goto(BASE + "/login/first/password");
   check("шаг 2 без кодов закрыт", path(P2) === "/login/first");
+
+  // Код не создался при передаче: передача успешна, больница видит «Выдать новый код»
+  if (/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) {
+    const CF = "INV-F" + RUN;
+    await prisma.$executeRawUnsafe(`CREATE OR REPLACE FUNCTION e2e_fail_invite() RETURNS trigger AS $$ BEGIN
+      IF EXISTS (SELECT 1 FROM "Patient" WHERE id = NEW."patientId" AND code LIKE 'INV-F%') THEN RAISE EXCEPTION 'e2e: invite fail'; END IF;
+      RETURN NEW; END $$ LANGUAGE plpgsql`);
+    await prisma.$executeRawUnsafe(`CREATE TRIGGER e2e_fail_invite BEFORE INSERT ON "PatientInvite" FOR EACH ROW EXECUTE FUNCTION e2e_fail_invite()`);
+    try {
+      await H.goto(BASE + "/hospital");
+      await H.fill("input[name=code]", CF); await H.selectOption("select[name=diagnosis]", "MI");
+      await H.selectOption("select[name=clinicId]", { index: 1 });
+      await H.fill("textarea[name=recommendations]", "Контроль давления ежедневно."); await H.check("input[name=doctorVerified]");
+      await H.click("form:has(input[name=code]) button[type=submit]");
+      await H.getByText(CF + " передан").first().waitFor({ timeout: 15000 });
+      check("код не создался — передача всё равно успешна", !!(await prisma.patient.findUnique({ where: { code: CF } })));
+      check("больница видит «код не создался» и кнопку", await H.locator("[data-testid=invite-missing] [data-action=new-invite]").count() === 1 && await H.locator("[data-testid=invite-code]").count() === 0);
+    } finally {
+      await prisma.$executeRawUnsafe(`DROP TRIGGER IF EXISTS e2e_fail_invite ON "PatientInvite"`);
+      await prisma.$executeRawUnsafe(`DROP FUNCTION IF EXISTS e2e_fail_invite()`);
+    }
+    await H.locator("[data-testid=invite-missing] [data-action=new-invite]").click();
+    await H.locator("[data-testid=invite-missing] [data-testid=invite-code]").waitFor({ timeout: 15000 });
+    check("кнопка «Выдать новый код» выдаёт код", /^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test((await H.locator("[data-testid=invite-missing] [data-testid=invite-code]").innerText()).trim()));
+  }
+  // Листок: крупный шрифт
+  const fs = await H.locator("[data-testid=invite-slip]").first().evaluate((s) => [parseFloat(getComputedStyle(s).fontSize), parseFloat(getComputedStyle(s.querySelector("[data-testid=invite-code]")).fontSize)]);
+  check("листок крупным шрифтом (текст ≥ 20 px, код ≥ 30 px)", fs[0] >= 20 && fs[1] >= 30, fs.join(","));
 
   // Казахский и телефон
   const K = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();

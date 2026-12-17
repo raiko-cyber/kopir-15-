@@ -4,6 +4,7 @@ import { transferPatient, type TransferState } from "./actions";
 import { MetalButton } from "@/components/metal/Metal";
 import { translate, type Dict } from "@/lib/translate";
 import { InviteSlip } from "./InviteSlip";
+import { InviteButton } from "./InviteButton";
 
 type Props = { dict: Dict; lang: string; clinics: { id: string; name: string }[]; today: string; minDate: string };
 
@@ -14,7 +15,7 @@ export function TransferForm({ dict, lang, clinics, today, minDate }: Props) {
   const [state, action, pending] = useActionState<TransferState, FormData>(transferPatient, {});
   const v = state.values ?? {};
   return (
-    <form action={action} className="panel space-y-4" key={state.ok ?? "form"}>
+    <div className="panel space-y-4">
       <h2 className="text-2xl font-bold text-brand-800">{t("hosp.title")}</h2>
       {state.ok && (
         <p role="status" className="rounded-2xl bg-emerald-50 border border-emerald-600 text-emerald-950 px-4 py-2.5 font-semibold">
@@ -22,11 +23,19 @@ export function TransferForm({ dict, lang, clinics, today, minDate }: Props) {
         </p>
       )}
       {state.ok && state.invite && <InviteSlip invite={state.invite} t={t} lang={lang} />}
+      {state.ok && !state.invite && state.patientId && (
+        <div className="rounded-2xl border border-amber-600 bg-amber-50 px-4 py-3 space-y-2" data-testid="invite-missing">
+          <p className="font-semibold text-amber-950">{t("inv.notCreated")}</p>
+          <InviteButton patientId={state.patientId} dict={dict} lang={lang} />
+        </div>
+      )}
       {state.error && (
         <p role="alert" className="rounded-2xl bg-red-50 border border-red-600 text-red-900 px-4 py-2.5 font-semibold">
           {t(state.error)}
         </p>
       )}
+      {/* Форма отдельно от листка: внутри листка своя форма «Выдать новый код», а формы нельзя вкладывать */}
+      <form action={action} className="space-y-4" key={state.ok ?? "form"}>
       <div className="grid gap-4 md:grid-cols-2">
         <label className="block">
           <span className="block font-semibold mb-1">{t("field.code")}</span>
@@ -63,6 +72,7 @@ export function TransferForm({ dict, lang, clinics, today, minDate }: Props) {
         <span className="font-semibold">{t("hosp.verified")}</span>
       </label>
       <MetalButton type="submit" size="lg" disabled={pending} className="w-full md:w-auto">{t("hosp.submit")}</MetalButton>
-    </form>
+      </form>
+    </div>
   );
 }

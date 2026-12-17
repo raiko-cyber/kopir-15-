@@ -39,7 +39,7 @@ async function chartChecks(page, label, patients, answers) {
     const sum = bars.reduce((s, b) => s + b[0], 0);
     const since = new Date(Date.now() - 7 * 7 * 86400000);
     const inWindow = patients.filter((p) => p.dischargeDate > since).length;
-    check(label + ": 8 недель", bars.length === 8);
+    check(label + ": не больше 8 недель, пустых недель в начале нет", bars.length >= 1 && bars.length <= 8 && bars[0][0] > 0, JSON.stringify(bars));
     check(label + ": выписано по неделям = пациенты в базе (все демо за 7 недель)", sum === inWindow, sum + " vs " + inWindow);
     check(label + ": взято в срок не больше выписанных", bars.every(([a, b]) => b <= a));
   }
@@ -68,7 +68,12 @@ try {
   const cards = await C.locator("[data-testid=rate]").locator("xpath=..").locator("dd").allInnerTexts();
   const [, onTime, registered, overdue] = cards.map((s) => Number(s.replace(/\D/g, "")));
   const denom = registered + overdue;
-  if (denom < 5) check("поликлиника: доля в срок при < 5 — «Мало данных» (" + onTime + " из " + denom + ")", (await gauge.getAttribute("data-few")) === "1");
+  check("поликлиника: «Мало данных» считается по пациентам группы, а не по знаменателю", P1.length >= 5 && (await gauge.getAttribute("data-few")) === "0", P1.length + " пациентов, знаменатель " + denom);
+  check("у поликлиники «А» не меньше 5 ответивших", A1.length >= 5, String(A1.length));
+  const order = await C.evaluate(() => { const y = (s) => document.querySelector(s)?.getBoundingClientRect().top ?? -1;
+    return [y("[data-testid=queue]"), y("[data-testid=registered-list]"), y("[data-testid=charts]")]; });
+  check("поликлиника: диаграммы ниже очереди и списка «На наблюдении»", order[2] > order[0] && order[2] > order[1] && order[1] > 0, order.join(","));
+  if (denom < 1) check("поликлиника: некого считать — «Нет данных»", (await gauge.innerText()).includes("Нет данных"));
   else {
     const g = await gauge.locator("[data-pct]").evaluate((e) => ({ ...e.dataset }));
     check("поликлиника: доля в срок = computeRate", Number(g.ontime) === onTime && Number(g.denom) === denom, JSON.stringify(g));
@@ -87,6 +92,7 @@ try {
   const overallText = (await CE.locator("[data-testid=overall]").innerText()).match(/([\d.,]+)%/)?.[1]?.replace(",", ".");
   check("центр: полукруг = общая доля в срок", Number(cg.pct) === Number(overallText), cg.pct + " vs " + overallText);
   check("центр: рядом с процентом «N из M»", (await CE.locator("[data-testid=gauge-of]").innerText()) === cg.ontime + " из " + cg.denom);
+  check("центр: про ответы опроса — только сводка", (await CE.locator("main").innerText()).includes("Ответы на опросы — только сводкой, без ответов отдельных пациентов"));
   check("центр: на странице нет кодов пациентов", !/\bP-\d{4}\b/.test(await CE.locator("main").innerText()));
   check("центр: в разметке диаграмм нет кодов", !/P-\d{4}/.test(await CE.locator("[data-testid=charts]").innerHTML()));
 
@@ -108,6 +114,7 @@ try {
     check(who + ": диаграммы помещаются в 390", wide === 0);
     const txt = await M.locator("[data-testid=charts]").innerText();
     check(who + ": на казахском", txt.includes("Пациенттің жолы") && txt.includes("Мерзімінде үлесі"));
+    if (who === "center") check("центр: сводка опроса — текст на казахском", (await M.locator("main").innerText()).includes("тек жиынтық түрінде"));
   }
 } catch (e) {
   results.push("FAIL исключение: " + e.message);

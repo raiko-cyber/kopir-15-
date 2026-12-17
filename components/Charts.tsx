@@ -47,8 +47,14 @@ export function Charts({ data, t, lang }: { data: ChartsData; t: TFn; lang: stri
   return (
     <div className="grid gap-4 md:grid-cols-2" data-testid="charts">
       <Card id="gauge" title={t("ch.gauge")} few={gauge.few} t={t}
-        desc={gauge.few ? "" : t("ch.descGauge", { p: pct(lang, gauge.pct), a: gauge.onTime, b: gauge.denom })}>
-        {!gauge.few && (
+        desc={gauge.few ? "" : gauge.pct === null ? t("ch.descNoData", { title: t("ch.gauge") }) : t("ch.descGauge", { p: pct(lang, gauge.pct), a: gauge.onTime, b: gauge.denom })}>
+        {!gauge.few && gauge.pct === null && (
+          <div className="rounded-2xl bg-brand-50 px-4 py-6 text-center" data-pct="" data-ontime={gauge.onTime} data-denom={gauge.denom}>
+            <p className="text-2xl font-bold text-slate-600">{t("common.noData")}</p>
+            <p className="text-base text-slate-600">{t("ch.noDataHint")}</p>
+          </div>
+        )}
+        {!gauge.few && gauge.pct !== null && (
           <div className="max-w-xs mx-auto" data-pct={gauge.pct} data-ontime={gauge.onTime} data-denom={gauge.denom}>
             <svg viewBox="0 0 200 112" className="w-full">
               <path d={arc} fill="none" stroke={C.track} strokeWidth="20" />
@@ -74,14 +80,14 @@ export function Charts({ data, t, lang }: { data: ChartsData; t: TFn; lang: stri
         desc={weekly.few ? "" : weekly.weeks.map((w) => t("ch.descWeek", { d: dm(w.start), a: w.discharged, b: w.onTime })).join(" ")}>
         {!weekly.few && (() => {
           const max = Math.max(1, ...weekly.weeks.map((w) => w.discharged));
-          const H = 120, top = 14, x0 = 6, gw = 38;
+          const H = 120, top = 14, x0 = 6, gw = Math.min(76, 304 / weekly.weeks.length);
           const y = (v: number) => top + H - (v / max) * H;
           return (
             <div className="space-y-2">
               <svg viewBox="0 0 316 164" className="w-full">
                 <line x1={x0} x2="312" y1={top + H} y2={top + H} stroke="#5f8b96" strokeWidth="1" />
                 {weekly.weeks.map((w, i) => {
-                  const x = x0 + i * gw + 4;
+                  const x = x0 + i * gw + (gw - 30) / 2;
                   return (
                     <g key={i} data-week={dm(w.start)} data-discharged={w.discharged} data-ontime={w.onTime}>
                       <rect x={x} y={y(w.discharged)} width="14" height={top + H - y(w.discharged)} rx="2" fill={C.light} />

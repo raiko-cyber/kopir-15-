@@ -231,6 +231,8 @@ model PatientInvite {
   codeHash    String
   expiresAt   DateTime
   attempts    Int       @default(0)
+  /// После 5 ошибок код не сгорает, а встаёт на паузу 15 минут
+  lockedUntil DateTime?
   verifiedAt  DateTime?
   tokenHash   String?   @unique
   /// Код больше не действует: вход создан или выдан новый код

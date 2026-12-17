@@ -186,6 +186,21 @@ export async function seedDemo(prisma: PrismaClient) {
     if (i === 1) await mk(code, "PATIENT", null, p.id); // демо-пациент входит по своему коду
   }
 
+  // У поликлиники «А» не меньше 5 ответивших на опрос (иначе диаграмма опроса — «Мало данных»).
+  // Число пациентов не меняется: ответы добавляются тем, кто ещё не отвечал, выписан 2+ дня назад.
+  const cA = clinics[0].o.id;
+  const answered = new Set((await prisma.surveyResponse.findMany({ where: { patient: { clinicId: cA } }, select: { patientId: true } })).map((s) => s.patientId));
+  const quiet = await prisma.patient.findMany({ where: { clinicId: cA, dischargeDate: { lte: addDays(today, -2) } }, orderBy: { code: "asc" } });
+  for (const p of quiet) {
+    if (answered.size >= 5) break;
+    if (answered.has(p.id)) continue;
+    await prisma.surveyResponse.create({
+      data: { patientId: p.id, gotMedicine: answered.size % 3 !== 0, knowsDate: p.status === "APPOINTED" || p.status === "REGISTERED", feltWorse: false,
+        at: notFuture(almatyMoment(addDays(p.dischargeDate, 2), 19)) },
+    });
+    answered.add(p.id);
+  }
+
   // Учебные задачи для вуза (только вымышленные случаи)
   type C = { label: string; diagnosis: Diagnosis; day: number; status: PatientStatus; worse: boolean };
   const tasks: { cases: C[]; correct: string; ru: string; kk: string }[] = [

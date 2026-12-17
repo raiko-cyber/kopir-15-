@@ -35,7 +35,7 @@ try {
   // Поликлиники: каждая видит только своих
   for (const [u, id] of [["clinic1", cA], ["clinic2", cB]]) {
     const pg = await login(u);
-    const seen = [...(await codesOn(pg, "[data-testid=queue]")), ...(await codesOn(pg, "main section:last-of-type"))];
+    const seen = [...(await codesOn(pg, "[data-testid=queue]")), ...(await codesOn(pg, "[data-testid=registered-list]"))];
     const own = await dbCodes({ clinicId: id });
     const uniq = [...new Set(seen)].sort();
     check(u + ": видит только своих пациентов", uniq.every((c) => own.includes(c)) && uniq.length === own.length, uniq.length + " vs " + own.length);

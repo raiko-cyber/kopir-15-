@@ -97,4 +97,7 @@ h1, h2 { letter-spacing: -.022em; line-height: 1.15; text-wrap: balance; }
   html body .print-slip.printing, html body .print-slip.printing * { visibility: visible !important; }
   html body .print-slip.printing { position: fixed; left: 0; top: 0; width: 100%; border-color: #000; }
   html body .print-slip.printing .no-print { display: none !important; }
+  html body .print-slip.printing { font-size: 16pt; }
+  html body .print-slip.printing [data-testid=invite-code] { font-size: 28pt; }
+  html body .print-slip.printing svg { width: 5cm; height: 5cm; }
 }

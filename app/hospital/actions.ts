@@ -8,7 +8,7 @@ import { addDays, dateOnly, todayAlmaty } from "@/lib/dates";
 import { issueInvite, type Issued } from "@/lib/patientInvite";
 import { looksPersonal } from "@/lib/personal";
 
-export type TransferState = { ok?: string; error?: string; values?: Record<string, string>; invite?: Issued | null };
+export type TransferState = { ok?: string; error?: string; values?: Record<string, string>; invite?: Issued | null; patientId?: string };
 const DIAGS = ["MI", "STROKE", "T2DM"] as const;
 
 export async function transferPatient(_prev: TransferState, fd: FormData): Promise<TransferState> {
@@ -59,10 +59,12 @@ export async function transferPatient(_prev: TransferState, fd: FormData): Promi
     return fail("err.generic");
   }
   // Одноразовый код первого входа: показывается больнице один раз, в базе только хеш
-  const invite = await issueInvite(user, patientId);
+  // Если код не создался, передача всё равно успешна: больница выдаст код кнопкой «Выдать новый код»
+  let invite: Issued | null = null;
+  try { invite = await issueInvite(user, patientId); } catch (e) { console.error("invite failed", e); }
   revalidatePath("/hospital");
   revalidatePath("/clinic");
-  return { ok: values.code, invite };
+  return { ok: values.code, invite, patientId };
 }
 
 export type InviteState = { invite?: Issued | null; error?: string };

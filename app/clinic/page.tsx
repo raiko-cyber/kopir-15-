@@ -76,11 +76,6 @@ export default async function ClinicPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-2xl font-bold text-brand-800">{t("ch.title")}</h2>
-        <Charts data={charts} t={t} lang={lang} />
-      </section>
-
-      <section className="space-y-3">
         <h2 className="text-2xl font-bold text-brand-800">{t("clinic.queue")} ({queue.length})</h2>
         <p className="text-base text-slate-700">{t("clinic.queueHint")}</p>
         {queue.length === 0 && <p>{t("common.empty")}</p>}
@@ -111,7 +106,7 @@ export default async function ClinicPage() {
 
       <section className="space-y-3">
         <h2 className="text-2xl font-bold text-brand-800">{t("clinic.registered")} ({registered.length})</h2>
-        <ul className="space-y-2">
+        <ul className="space-y-2" data-testid="registered-list">
           {registered.map((p) => (
             <li key={p.id} data-code={p.code} className="row flex flex-wrap items-center gap-x-4 gap-y-2">
               <Link href={"/clinic/patients/" + p.id} className="text-lg font-bold text-brand-800 underline underline-offset-4 min-w-28">{p.code}</Link>
@@ -124,6 +119,11 @@ export default async function ClinicPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-2xl font-bold text-brand-800">{t("ch.title")}</h2>
+        <Charts data={charts} t={t} lang={lang} />
       </section>
     </div>
   );

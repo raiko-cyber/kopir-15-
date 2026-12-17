@@ -91,8 +91,8 @@ try {
     await H.fill("textarea[name=recommendations]", rec); await H.check("input[name=doctorVerified]");
     await H.click("form:has(input[name=code]) button[type=submit]");
     await H.waitForTimeout(300);
-    await H.locator("form:has(input[name=code]) [role=alert], form:has(input[name=code]) [role=status]").first().waitFor({ timeout: 15000 });
-    return H.locator("form:has(input[name=code])").innerText();
+    await H.locator(".panel:has(input[name=code]) [role=alert], .panel:has(input[name=code]) [role=status]").first().waitFor({ timeout: 15000 });
+    return H.locator(".panel:has(input[name=code])").innerText();
   }
   const PERS = "похоже на ИИН или номер телефона";
   check("телефон +7 701 123 45 67 не пропускается", (await transfer("FIX-A" + RUN, "Звонить дочери +7 (701) 123-45-67 каждый день.")).includes(PERS));
