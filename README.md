@@ -52,5 +52,10 @@ node --env-file=.env e2e/smoke.mjs   # и step3, step4, admin, flow, access
 ```
 Тесты запускать по одному: они работают с одной базой. Нужен Microsoft Edge.
 
+Проверка опубликованного сайта: `BASE_URL=https://kopir-15.onrender.com node e2e/remote.mjs`.
+
+## Где работает
+https://kopir-15.onrender.com (Render, бесплатный план: после 15 минут без посетителей сайт засыпает, первый заход до минуты).
+
 ## Стек
 Next.js 15, React 19, Prisma 6, PostgreSQL, Tailwind 4.
