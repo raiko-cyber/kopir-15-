@@ -8,6 +8,8 @@ import { patientScope } from "@/lib/permissions";
 import { computeRate, deadlineInfo, registeredOnTime, sortQueue } from "@/lib/rules";
 import { StatusBadge, DeadlineBadge, WorseBadge } from "@/components/Badges";
 import { RateCards } from "@/components/RateCards";
+import { Charts } from "@/components/Charts";
+import { chartsData } from "@/lib/charts";
 
 export default async function ClinicPage() {
   const user = await requireRole("CLINIC");
@@ -18,6 +20,14 @@ export default async function ClinicPage() {
     select: { id: true, code: true, diagnosis: true, dischargeDate: true, status: true, registeredAt: true,
       appointmentAt: true, worseFlag: true, hospital: true },
   });
+  // Последний ответ опроса каждого своего пациента — для диаграммы
+  const lastAnswers = await prisma.surveyResponse.findMany({
+    where: { patient: patientScope(user) },
+    orderBy: [{ patientId: "asc" }, { at: "desc" }],
+    distinct: ["patientId"],
+    select: { gotMedicine: true, knowsDate: true, feltWorse: true },
+  });
+  const charts = chartsData(patients, lastAnswers);
   const queue = sortQueue(patients.filter((p) => p.status !== "REGISTERED" || p.worseFlag));
   const registered = patients.filter((p) => p.status === "REGISTERED" && !p.worseFlag)
     .sort((a, b) => (b.registeredAt?.getTime() ?? 0) - (a.registeredAt?.getTime() ?? 0));
@@ -43,6 +53,11 @@ export default async function ClinicPage() {
             </tbody>
           </table>
         </details>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-2xl font-bold text-brand-800">{t("ch.title")}</h2>
+        <Charts data={charts} t={t} lang={lang} />
       </section>
 
       <section className="space-y-3">

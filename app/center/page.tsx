@@ -6,6 +6,8 @@ import { formatDateTime } from "@/lib/dates";
 import { MetalSkin } from "@/components/metal/Metal";
 import { MIN_GROUP, groupSummary, type GroupSummary } from "@/lib/rules";
 import type { TFn } from "@/lib/translate";
+import { Charts } from "@/components/Charts";
+import { chartsData } from "@/lib/charts";
 
 const DIAGS = ["MI", "STROKE", "T2DM"] as const;
 const th = "py-2 pr-3 text-left font-semibold";
@@ -27,6 +29,13 @@ export default async function CenterPage() {
     prisma.patient.findMany({ select: { clinicId: true, diagnosis: true, dischargeDate: true, status: true, registeredAt: true, worseFlag: true } }),
   ]);
   const all = groupSummary(rows);
+  // Последний ответ каждого пациента, без кодов и без привязки к пациенту
+  const lastAnswers = await prisma.surveyResponse.findMany({
+    orderBy: [{ patientId: "asc" }, { at: "desc" }],
+    distinct: ["patientId"],
+    select: { gotMedicine: true, knowsDate: true, feltWorse: true },
+  });
+  const charts = chartsData(rows, lastAnswers);
   const data = clinics.map((c) => {
     const list = rows.filter((r) => r.clinicId === c.id);
     return {
@@ -50,6 +59,11 @@ export default async function CenterPage() {
         <div className="text-lg">{t("c.overall")}</div>
         <div className="text-6xl font-bold tracking-tight my-1">{all.tooSmall ? t("common.fewData") : all.ratePct === null ? t("common.noData") : all.ratePct + "%"}</div>
         <p className="text-base mt-1">{t("m.formula")}</p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-2xl font-bold text-brand-800">{t("ch.title")}</h2>
+        <Charts data={charts} t={t} lang={lang} />
       </section>
 
       <section className="space-y-2">
