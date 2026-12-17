@@ -39,7 +39,7 @@ export default async function HospitalPage() {
           {patients.map((p) => {
             const info = deadlineInfo(p);
             return (
-              <li key={p.id} data-code={p.code} className="bg-white rounded-lg border border-slate-200 p-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <li key={p.id} data-code={p.code} className="row flex flex-wrap items-center gap-x-4 gap-y-2">
                 <span className="text-xl font-bold min-w-28">{p.code}</span>
                 <span className="min-w-48">{t("diag." + p.diagnosis)}</span>
                 <span className="text-slate-700 min-w-56">{orgName(p.clinic, lang)}</span>

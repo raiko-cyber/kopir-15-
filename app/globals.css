@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource-variable/onest/wght.css";
 
 @theme {
   --color-brand-50: #eef6f8;
@@ -6,37 +7,85 @@
   --color-brand-600: #1f6f82;
   --color-brand-700: #185a6a;
   --color-brand-800: #134653;
+  --font-sans: "Onest Variable", system-ui, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
-html { font-size: 18px; }
-body { font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
-/* Liquid Glass */
-.glass-scene {
-  position: relative; overflow: hidden; isolation: isolate;
-  background: linear-gradient(135deg, #eef6f8 0%, #d5e9ee 45%, #a9d2dc 100%);
-}
-.glass-blob { position: absolute; border-radius: 9999px; filter: blur(60px); z-index: -1; }
-.glass {
-  background: rgba(255, 255, 255, 0.58);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  box-shadow: 0 24px 60px rgba(19, 70, 83, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-.glass-dark {
-  background: linear-gradient(160deg, rgba(31, 111, 130, 0.88) 0%, rgba(19, 70, 83, 0.92) 100%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-.glass-input {
-  background: rgba(255, 255, 255, 0.7);
-  border: 1.5px solid rgba(24, 90, 106, 0.35);
-  transition: border-color .15s, background .15s;
-}
-.glass-input:focus { background: #fff; border-color: #1f6f82; }
-.glass-lift { transition: transform .2s ease, box-shadow .2s ease; }
-.glass-lift:hover { transform: translateY(-4px); }
-
+html { font-size: 18px; background: #e2f0f3; scroll-padding-top: 6rem; }
+html:has(.scene-deep) { background: #134653; }
+body { font-family: var(--font-sans); }
+h1, h2 { letter-spacing: -.022em; line-height: 1.15; text-wrap: balance; }
 :focus-visible { outline: 3px solid #1f6f82; outline-offset: 2px; }
+
+@layer components {
+  /* Фон-шёлк: отдельный закреплённый слой, чтобы металл отражал ровно то, что под ним */
+  .scene { position: fixed; inset: 0; z-index: -2; pointer-events: none; background: #e2f0f3 url("/scene-light.webp") center / cover no-repeat; }
+  .scene-deep { z-index: -1; background: #134653 url("/scene-deep.webp") center / cover no-repeat; }
+
+  /* Металл. Градиенты ниже видны, пока не включился WebGL или если его нет */
+  .metal { position: relative; isolation: isolate; border: 0; --bevel: 12; }
+  .metal-skin { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; }
+  .metal-skin[data-on] { opacity: 1; }
+  .metal:has(> .metal-skin[data-on]) { background: none; }
+  .metal-deep, .metal-teal, .metal-danger { color: #fff; box-shadow: 0 1px 1px rgba(7, 34, 41, .35), 0 12px 24px -10px rgba(7, 34, 41, .5); }
+  .metal-deep { background: linear-gradient(180deg, #2b6573 0%, #0f3944 14%, #0d323c 82%, #1b5463 100%); }
+  .metal-teal { background: linear-gradient(180deg, #7fb9c6 0%, #1f6f82 16%, #185a6a 80%, #2f8396 100%); }
+  .metal-danger { background: linear-gradient(180deg, #e08787 0%, #a32020 16%, #911919 80%, #b84141 100%); }
+  .metal-silver { color: var(--color-brand-800); background: linear-gradient(180deg, #fff 0%, #eef6f8 40%, #d5e9ee 84%, #f5fafb 100%); box-shadow: 0 1px 1px rgba(7, 34, 41, .28), 0 10px 20px -10px rgba(7, 34, 41, .42); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.6rem; padding: .45rem 1.25rem; border-radius: 999px; font-weight: 650; line-height: 1.2; text-align: center; cursor: pointer; --bevel: 11; transition: transform .16s cubic-bezier(.3, 1.6, .5, 1); }
+  .btn-lg { min-height: 3.1rem; padding: .6rem 1.7rem; font-size: 1.06rem; --bevel: 13; }
+  .btn:active { transform: scale(.975); }
+  .btn:disabled { opacity: .82; cursor: progress; }
+  .btn:focus-visible, .metal a:focus-visible { outline-color: #67e8f9; box-shadow: 0 0 0 6px #134653; }
+
+  /* Спокойные поверхности: таблицы, списки, формы */
+  .panel, .row {
+    background: rgba(255, 255, 255, .86);
+    box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255, 255, 255, .7), 0 0 0 1px rgba(24, 90, 106, .13), 0 14px 30px -20px rgba(19, 70, 83, .5);
+  }
+  .panel { border-radius: 1.5rem; padding: 1.1rem 1.25rem; }
+  .row { border-radius: 1.1rem; padding: .75rem 1rem; }
+  .row-alert { background: #fef2f2; box-shadow: inset 0 0 0 2px #dc2626, 0 14px 30px -20px rgba(127, 29, 29, .6); }
+  .row-late { box-shadow: inset 0 0 0 1.5px #fca5a5, 0 14px 30px -20px rgba(19, 70, 83, .5); }
+
+  .field {
+    width: 100%; border-radius: .95rem; padding: .55rem .9rem; font-size: 1.06rem; background: rgba(255, 255, 255, .92);
+    border: 1px solid #5f8b96; box-shadow: inset 0 2px 5px -2px rgba(19, 70, 83, .28);
+  }
+  .field:focus { outline: 3px solid rgba(31, 111, 130, .38); outline-offset: 0; border-color: #1f6f82; background: #fff; }
+
+  /* Поле пароля с упругой линией вместо нижней рамки */
+  .elastic { position: relative; }
+  .elastic > input, .elastic > input:focus { display: block; border-bottom-color: transparent; }
+  .elastic-line { position: absolute; left: 0; bottom: 0; width: 100%; height: 1px; overflow: visible; pointer-events: none; z-index: 2; }
+  .elastic-line path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; transition: stroke .25s; }
+  .elastic-line .ends { stroke: #5f8b96; stroke-width: 1; }
+  .elastic-eye { position: absolute; right: .35rem; top: 50%; translate: 0 -50%; width: 2.3rem; height: 2.3rem; display: grid; place-items: center; border-radius: 999px; cursor: pointer; z-index: 3; }
+
+  /* Циферблат «день N из 15» */
+  .dial { position: relative; width: 10.5rem; height: 10.5rem; flex: none; }
+  @media (max-width: 40rem) { .dial { margin-inline: auto; } }
+  .dial > svg { position: absolute; inset: 0; }
+  .dial-rim { position: absolute; inset: 15%; border-radius: 50%; background: linear-gradient(160deg, #0b2c35 10%, #2f7385 48%, #0f3944 60%, #5c9eac 96%); box-shadow: 0 10px 18px -6px rgba(7, 34, 41, .6), 0 1px 0 #fff; }
+  .dial-knob { position: absolute; inset: 6.5%; border-radius: 50%; box-shadow: inset 0 1px 1px #fff, inset 0 -2px 4px rgba(7, 34, 41, .35), 0 2px 4px rgba(0, 0, 0, .5);
+    background: conic-gradient(from 18deg, #f7fbfc, #a5c3ca 9%, #eef6f8 17%, #8eb0b8 27%, #dceaee 36%, #fff 45%, #9dbcc4 55%, #eaf3f5 64%, #86a9b2 74%, #e4eff2 84%, #bcd3d9 92%, #f7fbfc); }
+  .dial-rim > i { position: absolute; inset: 6.5%; }
+  .dial-rim > i::before { content: ""; position: absolute; left: 50%; top: 5%; width: .36rem; height: 24%; translate: -50% 0; border-radius: 9px; background: currentColor; box-shadow: 0 1px 1px rgba(255, 255, 255, .7), inset 0 1px 2px rgba(0, 0, 0, .35); }
+  .dial-text { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; line-height: 1; color: #134653; font-size: 1rem; }
+  .dial-text b { font-size: 1.25rem; margin-right: .2rem; }
+
+  /* Вход */
+  .login-card { border-radius: 2rem; --bevel: 22; }
+  .login-card .field { background: rgba(4, 26, 32, .5); border-color: rgba(213, 233, 238, .34); color: #fff; box-shadow: inset 0 2px 8px rgba(0, 0, 0, .35); }
+  .login-card .field:focus { background: rgba(4, 26, 32, .62); border-color: #a9d2dc; outline-color: rgba(103, 232, 249, .35); }
+  .login-card .elastic > input, .login-card .elastic > input:focus { border-bottom-color: transparent; }
+  .login-card .elastic-line .ends { stroke: rgba(213, 233, 238, .34); }
+  .login-card .field:-webkit-autofill { -webkit-text-fill-color: #fff; box-shadow: inset 0 0 0 99px #0b2c35; caret-color: #fff; }
+  .login-body { transition: opacity .28s ease; }
+  .login-card[data-phase="open"] .login-body { opacity: 0; pointer-events: none; }
+  body:has(.scene-deep) > footer { color: #d5e9ee !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .login-body, .elastic-line path { transition: none; }
+}

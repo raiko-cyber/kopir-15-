@@ -1,4 +1,4 @@
-# Көпір 15
+# Bridge 15 (Көпір 15)
 
 Веб-сервис для передачи пациента из стационара в поликлинику (ПМСП) и контроля **15 дней** до постановки на **динамическое наблюдение** (инфаркт миокарда, инсульт, сахарный диабет 2 типа).
 
@@ -48,7 +48,7 @@ npm run dev               # http://localhost:3000
 ## Проверки
 ```bash
 npm run typecheck
-node --env-file=.env e2e/smoke.mjs   # и step3, step4, admin, flow, access
+node --env-file=.env e2e/smoke.mjs   # и login, step3, step4, admin, flow, access
 ```
 Тесты запускать по одному: они работают с одной базой. Нужен Microsoft Edge.
 
@@ -58,4 +58,10 @@ node --env-file=.env e2e/smoke.mjs   # и step3, step4, admin, flow, access
 https://kopir-15.onrender.com (Render, бесплатный план: после 15 минут без посетителей сайт засыпает, первый заход до минуты).
 
 ## Стек
-Next.js 15, React 19, Prisma 6, PostgreSQL, Tailwind 4.
+Next.js 15, React 19, Prisma 6, PostgreSQL, Tailwind 4. Шрифт Onest (лицензия OFL).
+
+## Оформление
+- `lib/metal.ts` — «жидкий металл»: WebGL-поверхность, в которой отражается фон. Без WebGL остаётся обычный градиент.
+- `lib/elastic.ts` — упругая линия под полем пароля: неверный пароль вылетает, верный сворачивается в кольцо.
+- `components/DayDial.tsx` — циферблат «день N из 15».
+- Если в системе включено «уменьшить движение», анимаций нет.

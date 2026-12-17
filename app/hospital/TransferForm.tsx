@@ -1,26 +1,27 @@
 "use client";
 import { useActionState } from "react";
 import { transferPatient, type TransferState } from "./actions";
+import { MetalButton } from "@/components/metal/Metal";
 import { translate, type Dict } from "@/lib/translate";
 
 type Props = { dict: Dict; clinics: { id: string; name: string }[]; today: string; minDate: string };
 
-const input = "w-full rounded-md border-2 border-slate-400 bg-white px-3 py-2 text-lg";
+const input = "field";
 
 export function TransferForm({ dict, clinics, today, minDate }: Props) {
   const t = (k: string, v?: Record<string, string | number>) => translate(dict, k, v);
   const [state, action, pending] = useActionState<TransferState, FormData>(transferPatient, {});
   const v = state.values ?? {};
   return (
-    <form action={action} className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4" key={state.ok ?? "form"}>
+    <form action={action} className="panel space-y-4" key={state.ok ?? "form"}>
       <h2 className="text-2xl font-bold text-brand-800">{t("hosp.title")}</h2>
       {state.ok && (
-        <p role="status" className="rounded-md bg-emerald-50 border-2 border-emerald-600 text-emerald-950 px-3 py-2 font-semibold">
+        <p role="status" className="rounded-2xl bg-emerald-50 border border-emerald-600 text-emerald-950 px-4 py-2.5 font-semibold">
           ✔ {t("hosp.ok", { code: state.ok })}
         </p>
       )}
       {state.error && (
-        <p role="alert" className="rounded-md bg-red-50 border-2 border-red-600 text-red-900 px-3 py-2 font-semibold">
+        <p role="alert" className="rounded-2xl bg-red-50 border border-red-600 text-red-900 px-4 py-2.5 font-semibold">
           {t(state.error)}
         </p>
       )}
@@ -55,14 +56,11 @@ export function TransferForm({ dict, clinics, today, minDate }: Props) {
         <span className="block font-semibold mb-1">{t("field.recommendations")}</span>
         <textarea name="recommendations" required minLength={5} maxLength={2000} rows={4} defaultValue={v.recommendations} className={input} />
       </label>
-      <label className="flex items-start gap-3 rounded-md border-2 border-slate-300 p-3">
-        <input type="checkbox" name="doctorVerified" required defaultChecked={v.doctorVerified === "on"} className="mt-1 h-6 w-6 accent-brand-700" />
+      <label className="flex items-start gap-3 rounded-2xl border border-slate-400 bg-white/70 p-3.5">
+        <input type="checkbox" name="doctorVerified" required defaultChecked={v.doctorVerified === "on"} className="mt-0.5 h-6 w-6 shrink-0 accent-brand-700" />
         <span className="font-semibold">{t("hosp.verified")}</span>
       </label>
-      <button type="submit" disabled={pending}
-        className="w-full md:w-auto rounded-md bg-brand-700 hover:bg-brand-800 disabled:opacity-60 text-white font-bold px-6 py-3 text-lg">
-        {t("hosp.submit")}
-      </button>
+      <MetalButton type="submit" size="lg" disabled={pending} className="w-full md:w-auto">{t("hosp.submit")}</MetalButton>
     </form>
   );
 }

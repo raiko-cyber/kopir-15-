@@ -5,10 +5,11 @@ import { getT, orgName } from "@/lib/i18n";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { STATUS_ORDER, deadlineInfo } from "@/lib/rules";
 import { StatusBadge } from "@/components/Badges";
+import { DayDial } from "@/components/DayDial";
+import { MetalButton } from "@/components/metal/Metal";
 import { submitSurvey } from "./actions";
 
-const box = "bg-white rounded-xl border border-slate-200 p-4 space-y-3";
-const btn = "rounded-md bg-brand-700 hover:bg-brand-800 text-white font-bold px-5 py-3 text-lg";
+const box = "panel space-y-3";
 
 export default async function PatientPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; worse?: string }> }) {
   const user = await requireRole("PATIENT");
@@ -33,27 +34,30 @@ export default async function PatientPage({ searchParams }: { searchParams: Prom
       <h1 className="text-3xl font-bold text-brand-800">{t("p.hello", { code: p.code })}</h1>
 
       {p.worseFlag && (
-        <div role="alert" data-testid="worse-alert" className="rounded-xl bg-red-50 border-4 border-red-700 text-red-950 p-4 text-xl font-bold">
+        <div role="alert" data-testid="worse-alert" className="rounded-3xl bg-red-50 border-4 border-red-700 text-red-950 p-4 text-xl font-bold">
           ❗ {t("p.worseAlert")}
-          <a href="tel:103" className="block mt-3 w-fit rounded-md bg-red-700 text-white px-5 py-2">📞 103</a>
+          <a href="tel:103" className="block mt-3 w-fit rounded-full bg-red-700 text-white px-6 py-2.5">📞 103</a>
         </div>
       )}
-      {ok && !p.worseFlag && <p role="status" className="rounded-md bg-emerald-50 border-2 border-emerald-600 text-emerald-950 px-3 py-2 font-semibold">✔ {t("p.thanks")}</p>}
-      {err && <p role="alert" className="rounded-md bg-red-50 border-2 border-red-600 text-red-900 px-3 py-2 font-semibold">{t(err.startsWith("perr.") ? err : "err.generic")}</p>}
+      {ok && !p.worseFlag && <p role="status" className="rounded-2xl bg-emerald-50 border border-emerald-600 text-emerald-950 px-4 py-2.5 font-semibold">✔ {t("p.thanks")}</p>}
+      {err && <p role="alert" className="rounded-2xl bg-red-50 border border-red-600 text-red-900 px-4 py-2.5 font-semibold">{t(err.startsWith("perr.") ? err : "err.generic")}</p>}
 
-      <section className={box}>
+      <section className="panel flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+        <div className="space-y-3 flex-1 min-w-60">
         <h2 className="text-2xl font-bold text-brand-800">{t("p.appointment")}</h2>
         <p className="text-2xl font-bold" data-testid="appt">
           {p.appointmentAt && p.status !== "TRANSFERRED" ? formatDateTime(p.appointmentAt, lang) : t("p.noAppointment")}
         </p>
         <p className="text-lg">{t("field.clinic")}: <b>{orgName(p.clinic, lang)}</b></p>
+        </div>
+        {!info.registered && <DayDial info={info} t={t} />}
       </section>
 
       <section className={box}>
         <h2 className="text-2xl font-bold text-brand-800">{t("p.progress")}</h2>
         <ol className="grid gap-2 sm:grid-cols-4">
           {STATUS_ORDER.map((s, i) => (
-            <li key={s} className={"rounded-lg border-2 p-2 text-center font-semibold " +
+            <li key={s} className={"rounded-2xl border px-2 py-2.5 text-center font-semibold " +
               (i <= stepIdx ? "bg-emerald-50 border-emerald-700 text-emerald-950" : "bg-white border-slate-300 text-slate-600")}>
               <span aria-hidden>{i <= stepIdx ? "✔ " : "○ "}</span>{t("status." + s)}
             </li>
@@ -82,7 +86,7 @@ export default async function PatientPage({ searchParams }: { searchParams: Prom
               <legend className="text-xl font-semibold">{t("q." + q)}</legend>
               <div className="flex gap-3">
                 {(["yes", "no"] as const).map((v) => (
-                  <label key={v} className="flex items-center gap-2 rounded-lg border-2 border-slate-400 px-5 py-3 text-lg cursor-pointer has-[:checked]:border-brand-700 has-[:checked]:bg-brand-50">
+                  <label key={v} className="flex items-center gap-2 rounded-full border border-slate-500 bg-white/80 px-6 py-3 text-lg cursor-pointer has-[:checked]:border-brand-700 has-[:checked]:bg-brand-50">
                     <input type="radio" name={q} value={v} required className="w-5 h-5" />
                     {v === "yes" ? t("common.yes") : t("common.no")}
                   </label>
@@ -90,7 +94,7 @@ export default async function PatientPage({ searchParams }: { searchParams: Prom
               </div>
             </fieldset>
           ))}
-          <button type="submit" className={btn}>{t("p.send")}</button>
+          <MetalButton type="submit" size="lg">{t("p.send")}</MetalButton>
         </form>
       </section>
 

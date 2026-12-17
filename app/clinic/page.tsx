@@ -27,9 +27,9 @@ export default async function ClinicPage() {
   return (
     <div className="space-y-8">
       <section className="space-y-3">
-        <h2 className="text-2xl font-bold text-brand-800">{t("clinic.metrics")} · {orgName(user.organization, lang)}</h2>
+        <h2 className="text-2xl font-bold text-brand-800">{t("clinic.metrics")}: {orgName(user.organization, lang)}</h2>
         <RateCards r={rate} t={t} />
-        <details className="bg-white rounded-lg border border-slate-200 p-3">
+        <details className="row">
           <summary className="font-semibold cursor-pointer">{t("m.byDiag")}</summary>
           <table className="w-full mt-2 text-left">
             <thead><tr className="border-b"><th className="py-1">{t("field.diagnosis")}</th><th>{t("m.total")}</th><th>{t("m.onTime")}</th><th>{t("m.overdue")}</th><th>{t("m.rate")}</th></tr></thead>
@@ -54,8 +54,8 @@ export default async function ClinicPage() {
             const info = deadlineInfo(p);
             return (
               <li key={p.id} data-code={p.code}
-                className={"rounded-lg border-2 p-3 flex flex-wrap items-center gap-x-4 gap-y-2 " +
-                  (p.worseFlag ? "bg-red-50 border-red-600" : info.overdue ? "bg-white border-red-300" : "bg-white border-slate-200")}>
+                className={"row flex flex-wrap items-center gap-x-4 gap-y-2 " +
+                  (p.worseFlag ? "row-alert" : info.overdue ? "row-late" : "")}>
                 <span className="text-slate-500 w-8 text-right">{i + 1}.</span>
                 <Link href={"/clinic/patients/" + p.id} className="text-xl font-bold text-brand-800 underline underline-offset-4 min-w-28">{p.code}</Link>
                 <span className="min-w-48">{t("diag." + p.diagnosis)}</span>
@@ -78,7 +78,7 @@ export default async function ClinicPage() {
         <h2 className="text-2xl font-bold text-brand-800">{t("clinic.registered")} ({registered.length})</h2>
         <ul className="space-y-2">
           {registered.map((p) => (
-            <li key={p.id} data-code={p.code} className="bg-white rounded-lg border border-slate-200 p-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <li key={p.id} data-code={p.code} className="row flex flex-wrap items-center gap-x-4 gap-y-2">
               <Link href={"/clinic/patients/" + p.id} className="text-lg font-bold text-brand-800 underline underline-offset-4 min-w-28">{p.code}</Link>
               <span className="min-w-48">{t("diag." + p.diagnosis)}</span>
               <span className="text-slate-700">{t("field.discharge")}: {formatDate(p.dischargeDate, lang)}</span>

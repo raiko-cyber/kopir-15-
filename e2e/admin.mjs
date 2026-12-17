@@ -74,7 +74,7 @@ try {
   await A.page.selectOption("select[name=organizationId]", org.id);
   await A.page.fill("form:has(select[name=role]) input[name=login]", "e2e-doctor");
   await A.page.fill("form:has(select[name=role]) input[name=password]", "Doctor-E2E-1");
-  await submit(A.page, "form:has(select[name=role]) button");
+  await submit(A.page, "form:has(select[name=role]) button[type=submit]");
   const D = await tryLogin("e2e-doctor", "Doctor-E2E-1");
   check("новый пользователь входит в свою поликлинику", D.ok && path(D.page) === "/clinic");
   check("у новой поликлиники пустая очередь (чужих не видно)", (await D.page.locator("[data-testid=queue] li").count()) === 0);
@@ -85,7 +85,7 @@ try {
   await A.page.selectOption("select[name=organizationId]", org.id);
   await A.page.fill("form:has(select[name=role]) input[name=login]", "e2e-wrong");
   await A.page.fill("form:has(select[name=role]) input[name=password]", "Doctor-E2E-1");
-  await submit(A.page, "form:has(select[name=role]) button");
+  await submit(A.page, "form:has(select[name=role]) button[type=submit]");
   check("стационарный пользователь в поликлинике не создаётся", !(await prisma.user.findUnique({ where: { login: "e2e-wrong" } })));
 
   // журнал

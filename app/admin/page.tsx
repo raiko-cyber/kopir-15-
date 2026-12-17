@@ -4,12 +4,13 @@ import { requireRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { getT, orgName } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/dates";
+import { MetalButton, MetalSkin } from "@/components/metal/Metal";
+import { NewPassword } from "./NewPassword";
 import { createUser, resetPassword, toggleActive, createOrg, renameOrg } from "./actions";
 
-const box = "bg-white rounded-xl border border-slate-200 p-4 space-y-3";
-const inp = "rounded-md border-2 border-slate-400 bg-white px-3 py-2 text-lg w-full";
-const btn = "rounded-md bg-brand-700 hover:bg-brand-800 text-white font-bold px-4 py-2";
-const btn2 = "rounded-md border-2 border-brand-700 text-brand-800 bg-white hover:bg-brand-50 font-bold px-4 py-2";
+const box = "panel space-y-3";
+const inp = "field";
+const btn2 = "btn metal-silver !min-h-10 !px-4 !py-1.5"; // в длинных списках — без WebGL
 const PAGE = 50;
 const ACTIONS = ["LOGIN", "LOGIN_FAILED", "LOGOUT", "VIEW", "CREATE", "UPDATE", "DENIED"];
 
@@ -29,13 +30,13 @@ export default async function AdminPage({ searchParams }: {
       <nav className="flex flex-wrap gap-2">
         {tabs.map((k) => (
           <Link key={k} href={"/admin?tab=" + k} aria-current={tab === k ? "page" : undefined}
-            className={"rounded-md px-4 py-2 font-semibold border-2 " + (tab === k ? "bg-brand-700 text-white border-brand-700" : "bg-white text-brand-800 border-brand-600")}>
-            {t("admin.tab." + k)}
+            className={"btn " + (tab === k ? "metal metal-teal" : "text-brand-800 bg-white/60 hover:bg-white")}>
+            {tab === k && <MetalSkin tone="teal" />}<span>{t("admin.tab." + k)}</span>
           </Link>
         ))}
       </nav>
-      {sp.ok && <p role="status" className="rounded-md bg-emerald-50 border-2 border-emerald-600 px-3 py-2 font-semibold">✔ {t("admin.ok")}</p>}
-      {sp.err && <p role="alert" className="rounded-md bg-red-50 border-2 border-red-600 text-red-900 px-3 py-2 font-semibold">{t(sp.err.startsWith("aerr.") ? sp.err : "aerr.generic")}</p>}
+      {sp.ok && <p role="status" className="rounded-2xl bg-emerald-50 border border-emerald-600 text-emerald-950 px-4 py-2.5 font-semibold">✔ {t("admin.ok")}</p>}
+      {sp.err && <p role="alert" className="rounded-2xl bg-red-50 border border-red-600 text-red-900 px-4 py-2.5 font-semibold">{t(sp.err.startsWith("aerr.") ? sp.err : "aerr.generic")}</p>}
       {tab === "users" && <Users adminId={admin.id} t={t} lang={lang} />}
       {tab === "orgs" && <Orgs t={t} lang={lang} />}
       {tab === "audit" && <Audit t={t} lang={lang} action={sp.action} user={sp.user} page={Number(sp.page) || 0} />}
@@ -50,6 +51,7 @@ async function Users({ adminId, t, lang }: TT & { adminId: string }) {
     prisma.user.findMany({ orderBy: [{ role: "asc" }, { login: "asc" }], include: { organization: true } }),
     prisma.organization.findMany({ orderBy: [{ type: "asc" }, { nameRu: "asc" }] }),
   ]);
+  const pw = { short: t("pw.short"), common: t("pw.common"), weak: t("pw.weak"), ok: t("pw.ok"), strong: t("pw.strong"), show: t("login.show"), hide: t("login.hide") };
   return (
     <div className="space-y-5">
       <section className={box}>
@@ -68,9 +70,9 @@ async function Users({ adminId, t, lang }: TT & { adminId: string }) {
             <input name="login" maxLength={32} autoComplete="off" className={inp} /></label>
           <label><span className="block font-semibold mb-1">{t("admin.patientCode")}</span>
             <input name="patientCode" maxLength={20} autoComplete="off" className={inp} /></label>
-          <label><span className="block font-semibold mb-1">{t("admin.password")}</span>
-            <input name="password" type="password" required minLength={8} autoComplete="new-password" className={inp} /></label>
-          <div className="flex items-end"><button type="submit" className={btn}>{t("admin.create")}</button></div>
+          <div><label htmlFor="new-user-password" className="block font-semibold mb-1">{t("admin.password")}</label>
+            <NewPassword id="new-user-password" t={pw} full /></div>
+          <div className="md:pt-8"><MetalButton type="submit">{t("admin.create")}</MetalButton></div>
         </form>
       </section>
 
@@ -89,8 +91,7 @@ async function Users({ adminId, t, lang }: TT & { adminId: string }) {
               <div className="flex flex-wrap gap-2 sm:ml-auto w-full sm:w-auto">
                 <form action={resetPassword} className="flex flex-wrap gap-2 w-full sm:w-auto">
                   <input type="hidden" name="userId" value={u.id} />
-                  <input name="password" type="password" required minLength={8} placeholder={t("admin.newPassword")} aria-label={t("admin.newPassword")}
-                    autoComplete="new-password" className="rounded-md border-2 border-slate-400 px-2 py-1 w-full sm:w-56" />
+                  <div className="w-full sm:w-60"><NewPassword t={pw} label={t("admin.newPassword")} /></div>
                   <button type="submit" className={btn2}>{t("admin.resetPw")}</button>
                 </form>
                 {u.id !== adminId && (
@@ -124,7 +125,7 @@ async function Orgs({ t, lang }: TT) {
             </select></label>
           <label><span className="block font-semibold mb-1">{t("admin.nameRu")}</span><input name="nameRu" required minLength={3} maxLength={120} className={inp} /></label>
           <label><span className="block font-semibold mb-1">{t("admin.nameKk")}</span><input name="nameKk" required minLength={3} maxLength={120} className={inp} /></label>
-          <div className="flex items-end"><button type="submit" className={btn}>{t("admin.create")}</button></div>
+          <div className="flex items-end"><MetalButton type="submit">{t("admin.create")}</MetalButton></div>
         </form>
       </section>
       <section className={box}>
@@ -142,8 +143,8 @@ async function Orgs({ t, lang }: TT) {
               </div>
               <form action={renameOrg} className="flex flex-wrap gap-2">
                 <input type="hidden" name="orgId" value={o.id} />
-                <input name="nameRu" defaultValue={o.nameRu} required minLength={3} maxLength={120} aria-label={t("admin.nameRu")} className="rounded-md border-2 border-slate-300 px-2 py-1 flex-1 min-w-48" />
-                <input name="nameKk" defaultValue={o.nameKk} required minLength={3} maxLength={120} aria-label={t("admin.nameKk")} className="rounded-md border-2 border-slate-300 px-2 py-1 flex-1 min-w-48" />
+                <input name="nameRu" defaultValue={o.nameRu} required minLength={3} maxLength={120} aria-label={t("admin.nameRu")} className="field !w-auto flex-1 min-w-48" />
+                <input name="nameKk" defaultValue={o.nameKk} required minLength={3} maxLength={120} aria-label={t("admin.nameKk")} className="field !w-auto flex-1 min-w-48" />
                 <button type="submit" className={btn2}>{t("admin.rename")}</button>
               </form>
             </li>
@@ -175,7 +176,7 @@ async function Audit({ t, lang, action, user, page }: TT & { action?: string; us
           </select></label>
         <label><span className="block font-semibold mb-1">{t("admin.filterUser")}</span>
           <input name="user" defaultValue={user ?? ""} className={inp} /></label>
-        <button type="submit" className={btn}>{t("admin.filter")}</button>
+        <MetalButton type="submit">{t("admin.filter")}</MetalButton>
         <span className="text-slate-700 ml-auto">{total}</span>
       </form>
       <div className="overflow-x-auto">

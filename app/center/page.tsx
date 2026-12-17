@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { getT, orgName } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/dates";
+import { MetalSkin } from "@/components/metal/Metal";
 import { MIN_GROUP, groupSummary, type GroupSummary } from "@/lib/rules";
 import type { TFn } from "@/lib/translate";
 
@@ -44,15 +45,16 @@ export default async function CenterPage() {
         <p className="text-base text-slate-600">{t("c.asOf", { at: formatDateTime(new Date(), lang) })}</p>
       </div>
 
-      <section className="rounded-xl bg-brand-700 text-white p-4" data-testid="overall">
+      <section className="metal metal-deep rounded-[1.75rem] px-7 py-6" style={{ "--bevel": 20 } as React.CSSProperties} data-testid="overall">
+        <MetalSkin tone="deep" />
         <div className="text-lg">{t("c.overall")}</div>
-        <div className="text-4xl font-bold">{all.tooSmall ? t("common.fewData") : all.ratePct === null ? t("common.noData") : all.ratePct + "%"}</div>
+        <div className="text-6xl font-bold tracking-tight my-1">{all.tooSmall ? t("common.fewData") : all.ratePct === null ? t("common.noData") : all.ratePct + "%"}</div>
         <p className="text-base mt-1">{t("m.formula")}</p>
       </section>
 
       <section className="space-y-2">
         <h2 className="text-2xl font-bold text-brand-800">{t("c.byClinic")}</h2>
-        <div className="overflow-x-auto bg-white rounded-xl border border-slate-200 p-3">
+        <div className="overflow-x-auto panel">
           <table className="w-full min-w-[720px]" data-testid="clinics">
             <thead><tr className="border-b-2">
               <th className={th}>{t("field.clinic")}</th><th className={th}>{t("m.total")}</th><th className={th}>{t("m.onTime")}</th>
@@ -80,7 +82,7 @@ export default async function CenterPage() {
 
       <section className="space-y-2">
         <h2 className="text-2xl font-bold text-brand-800">{t("c.byDiag")}</h2>
-        <div className="overflow-x-auto bg-white rounded-xl border border-slate-200 p-3">
+        <div className="overflow-x-auto panel">
           <table className="w-full min-w-[560px]" data-testid="diag">
             <thead><tr className="border-b-2">
               <th className={th}>{t("field.clinic")}</th>
