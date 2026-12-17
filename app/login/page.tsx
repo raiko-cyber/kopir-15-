@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getT } from "@/lib/i18n";
 import { getCurrentUser } from "@/lib/auth";
@@ -6,11 +7,11 @@ import { MetalButton, MetalSkin } from "@/components/metal/Metal";
 import { demoLoginAction } from "./actions";
 import { LoginForm } from "./LoginForm";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; reset?: string }> }) {
   const u = await getCurrentUser();
   if (u) redirect(HOME[u.role]);
   const { t, lang } = await getT();
-  const { error } = await searchParams;
+  const { error, reset } = await searchParams;
   const demo = process.env.DEMO_LOGIN !== "false";
   const steps = [t("login.step1"), t("login.step2"), t("login.step3")];
   return (
@@ -27,6 +28,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               error: t("login.error"), locked: t("login.locked"), net: t("login.net"),
             }}
           >
+            {reset === "1" && (
+              <p role="status" className="rounded-2xl bg-emerald-400/15 border border-emerald-300/50 px-4 py-2.5 font-semibold text-emerald-100">✔ {t("reset.done")}</p>
+            )}
             {demo && (
               <form action={demoLoginAction} className="space-y-3" data-testid="demo-login">
                 <div className="flex items-center gap-3 text-brand-100 text-base">
@@ -38,7 +42,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 </div>
               </form>
             )}
-            <p className="text-base leading-snug text-brand-100">{t("login.forgot")}</p>
+            <p className="text-base leading-snug"><Link href="/login/forgot" className="font-semibold underline underline-offset-4 text-white hover:text-brand-100">{t("login.forgot")}</Link></p>
           </LoginForm>
         </div>
 

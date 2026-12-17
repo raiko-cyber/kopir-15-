@@ -7,7 +7,7 @@ import type { ElasticLine } from "@/lib/elastic";
 type T = Record<PasswordLevel | "show" | "hide", string>;
 
 /** Новый пароль: линия провисает под слабым и выпрямляется под надёжным. Самые простые пароли выкидывает. */
-export function NewPassword({ t, id, label, full }: { t: T; id?: string; label?: string; full?: boolean }) {
+export function NewPassword({ t, id, label, full, dark }: { t: T; id?: string; label?: string; full?: boolean; dark?: boolean }) {
   const box = useRef<HTMLDivElement>(null), line = useRef<ElasticLine | null>(null);
   const [level, setLevel] = useState<PasswordLevel | null>(null);
 
@@ -31,10 +31,10 @@ export function NewPassword({ t, id, label, full }: { t: T; id?: string; label?:
   return (
     <div ref={box}>
       <ElasticPassword id={id} name="password" required minLength={8} maxLength={128} autoComplete="new-password" aria-label={label} placeholder={label}
-        lineRef={line} show={full ? t.show : undefined} hide={t.hide} className={full ? "" : "!py-1.5 !text-base"}
+        lineRef={line} dark={dark} show={full ? t.show : undefined} hide={t.hide} className={full ? "" : "!py-1.5 !text-base"}
         state={!level ? "idle" : bad ? "bad" : "ok"}
         onValue={(v, l) => { const x = v ? passwordLevel(v) : null; setLevel(x); l.load(x ? SAG[x] : 0); }} />
-      <p aria-live="polite" className={"text-base leading-snug pt-2 " + (full ? "min-h-8 " : "empty:hidden ") + (bad ? "text-red-800" : "text-emerald-800")}>{level && t[level]}</p>
+      <p aria-live="polite" className={"text-base leading-snug pt-2 " + (full ? "min-h-8 " : "empty:hidden ") + (dark ? (bad ? "text-red-300 font-semibold" : "text-emerald-300 font-semibold") : bad ? "text-red-800" : "text-emerald-800")}>{level && t[level]}</p>
     </div>
   );
 }

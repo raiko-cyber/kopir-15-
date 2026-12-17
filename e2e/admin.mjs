@@ -44,10 +44,10 @@ try {
 
   // блокировка
   await A.page.goto(BASE + "/admin?tab=users");
-  await submit(A.page, row + " form:not(:has(input[name=password])) button");
+  await submit(A.page, row + " button[data-action=toggle]");
   check("заблокированный clinic3 не входит", !(await tryLogin("clinic3", "NewPass-123")).ok);
   await A.page.goto(BASE + "/admin?tab=users");
-  await submit(A.page, row + " form:not(:has(input[name=password])) button");
+  await submit(A.page, row + " button[data-action=toggle]");
   // вернуть демо-пароль
   await A.page.goto(BASE + "/admin?tab=users");
   await A.page.fill(row + " input[name=password]", PW);

@@ -9,6 +9,9 @@ export type LoginResult = { ok: true; to: string } | { ok: false; reason: "1" | 
 const g = globalThis as unknown as { k15Fails?: Map<string, { n: number; until: number }> };
 const fails = (g.k15Fails ??= new Map());
 
+/** После смены пароля по почте счётчик ошибок входа обнуляется. */
+export function clearLoginFails(login: string) { fails.delete(login); }
+
 /** Проверяет логин и пароль, создаёт сессию и пишет журнал. Единственное место, где это происходит. */
 export async function attemptLogin(formData: FormData): Promise<LoginResult> {
   const login = String(formData.get("login") ?? "").trim().slice(0, 64);

@@ -6,13 +6,14 @@ import { getT, orgName } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/dates";
 import { MetalButton, MetalSkin } from "@/components/metal/Metal";
 import { NewPassword } from "./NewPassword";
-import { createUser, resetPassword, toggleActive, createOrg, renameOrg } from "./actions";
+import { SHARED_LOGINS } from "@/lib/email";
+import { createUser, resetPassword, setEmail, toggleActive, createOrg, renameOrg } from "./actions";
 
 const box = "panel space-y-3";
 const inp = "field";
 const btn2 = "btn metal-silver !min-h-10 !px-4 !py-1.5"; // в длинных списках — без WebGL
 const PAGE = 50;
-const ACTIONS = ["LOGIN", "LOGIN_FAILED", "LOGOUT", "VIEW", "CREATE", "UPDATE", "DENIED"];
+const ACTIONS = ["LOGIN", "LOGIN_FAILED", "LOGOUT", "VIEW", "CREATE", "UPDATE", "DENIED", "RESET_REQUEST", "RESET_CODE_FAILED", "RESET_LIMIT", "RESET_MAIL_FAILED", "PASSWORD_RESET"];
 
 export default async function AdminPage({ searchParams }: {
   searchParams: Promise<{ tab?: string; ok?: string; err?: string; action?: string; user?: string; page?: string }>;
@@ -70,6 +71,8 @@ async function Users({ adminId, t, lang }: TT & { adminId: string }) {
             <input name="login" maxLength={32} autoComplete="off" className={inp} /></label>
           <label><span className="block font-semibold mb-1">{t("admin.patientCode")}</span>
             <input name="patientCode" maxLength={20} autoComplete="off" className={inp} /></label>
+          <label className="md:col-span-2"><span className="block font-semibold mb-1">{t("admin.email")}</span>
+            <input name="email" type="email" maxLength={254} autoComplete="off" className={inp} /></label>
           <div><label htmlFor="new-user-password" className="block font-semibold mb-1">{t("admin.password")}</label>
             <NewPassword id="new-user-password" t={pw} full /></div>
           <div className="md:pt-8"><MetalButton type="submit">{t("admin.create")}</MetalButton></div>
@@ -88,6 +91,16 @@ async function Users({ adminId, t, lang }: TT & { adminId: string }) {
                 {u.isActive ? "✔ " + t("admin.active") : "⛔ " + t("admin.blocked")}
               </span>
               {u.id === adminId && <span className="text-slate-600">({t("admin.you")})</span>}
+              {SHARED_LOGINS.has(u.login) ? (
+                <span className="text-slate-600 w-full">{t("admin.sharedNoEmail")}</span>
+              ) : (
+                <form action={setEmail} className="flex flex-wrap gap-2 w-full" data-testid="email-form">
+                  <input type="hidden" name="userId" value={u.id} />
+                  <input name="email" type="email" maxLength={254} defaultValue={u.email ?? ""} placeholder={t("admin.emailPlaceholder")} aria-label={t("admin.email")}
+                    autoComplete="off" className="field !w-auto flex-1 min-w-56 !py-1.5 !text-base" />
+                  <button type="submit" className={btn2}>{t("admin.saveEmail")}</button>
+                </form>
+              )}
               <div className="flex flex-wrap gap-2 sm:ml-auto w-full sm:w-auto">
                 <form action={resetPassword} className="flex flex-wrap gap-2 w-full sm:w-auto">
                   <input type="hidden" name="userId" value={u.id} />
@@ -97,7 +110,7 @@ async function Users({ adminId, t, lang }: TT & { adminId: string }) {
                 {u.id !== adminId && (
                   <form action={toggleActive}>
                     <input type="hidden" name="userId" value={u.id} />
-                    <button type="submit" className={btn2}>{u.isActive ? t("admin.block") : t("admin.unblock")}</button>
+                    <button type="submit" data-action="toggle" className={btn2}>{u.isActive ? t("admin.block") : t("admin.unblock")}</button>
                   </form>
                 )}
               </div>

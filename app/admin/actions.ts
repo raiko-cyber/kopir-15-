@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { hashPassword } from "@/lib/auth";
+import { normalizeEmail, SHARED_LOGINS } from "@/lib/email";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const ROLES: Role[] = ["HOSPITAL", "CLINIC", "PATIENT", "CENTER", "UNIVERSITY", "ADMIN"];
@@ -22,6 +23,9 @@ export async function createUser(fd: FormData) {
   if (!ROLES.includes(role)) go("users", "err=aerr.generic");
   if (password.length < 8 || password.length > 128) go("users", "err=aerr.password");
   let login = str(fd, "login");
+  const emailRaw = str(fd, "email");
+  const email = emailRaw ? normalizeEmail(emailRaw) : null;
+  if (emailRaw && !email) go("users", "err=aerr.email");
   let organizationId: string | null = null;
   let patientId: string | null = null;
   if (role === "PATIENT") {
@@ -36,13 +40,15 @@ export async function createUser(fd: FormData) {
     if (!org || org.type !== role) go("users", "err=aerr.org"); // тип организации = роль
     organizationId = org.id;
   }
+  if (email && SHARED_LOGINS.has(login)) go("users", "err=aerr.shared");
   try {
     const u = await prisma.user.create({
-      data: { login, role, organizationId, patientId, passwordHash: await hashPassword(password) },
+      data: { login, role, organizationId, patientId, email, passwordHash: await hashPassword(password) },
     });
-    await audit(admin, "CREATE", "user", u.id, { login, role });
+    await audit(admin, "CREATE", "user", u.id, { login, role, email: email ? "set" : "none" });
   } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") go("users", "err=aerr.loginTaken");
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")
+      go("users", String(e.meta?.target ?? "").includes("email") ? "err=aerr.emailTaken" : "err=aerr.loginTaken");
     throw e;
   }
   go("users", "ok=1");
@@ -61,6 +67,29 @@ export async function resetPassword(fd: FormData) {
     prisma.session.deleteMany({ where: { userId: id } }),
   ]);
   await audit(admin, "UPDATE", "user", id, { login: u.login, password: "reset" }); // сам пароль в журнал не пишем
+  go("users", "ok=1");
+}
+
+/** Почта для восстановления пароля. Пустое поле — убрать почту. У общих демо-аккаунтов почты нет. */
+export async function setEmail(fd: FormData) {
+  const admin = await requireRole("ADMIN");
+  const id = str(fd, "userId");
+  const raw = str(fd, "email");
+  const email = raw ? normalizeEmail(raw) : null;
+  if (raw && !email) go("users", "err=aerr.email");
+  const u = await prisma.user.findUnique({ where: { id } });
+  if (!u) go("users", "err=aerr.generic");
+  if (email && SHARED_LOGINS.has(u.login)) go("users", "err=aerr.shared");
+  try {
+    await prisma.$transaction([
+      prisma.user.update({ where: { id }, data: { email } }),
+      prisma.passwordResetCode.updateMany({ where: { userId: id, usedAt: null }, data: { usedAt: new Date() } }), // коды на старую почту гаснут
+    ]);
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") go("users", "err=aerr.emailTaken");
+    throw e;
+  }
+  await audit(admin, "UPDATE", "user", id, { login: u.login, email: email ? "set" : "cleared" }); // саму почту в журнал не пишем
   go("users", "ok=1");
 }
 

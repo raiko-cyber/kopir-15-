@@ -42,15 +42,29 @@ npm run dev               # http://localhost:3000
 | `DEMO_LOGIN` | `false` — скрыть кнопки демо-входа |
 | `DEMO_DAILY_RESET` | `true` — раз в сутки (по Алматы) пересоздавать демоданные |
 | `COOKIE_SECURE` | `true`, если сайт открыт по HTTPS |
+| `BREVO_API_KEY` | ключ Brevo для писем с кодом восстановления пароля |
+| `MAIL_FROM` | отправитель, подтверждённый в Brevo: `Bridge 15 <noreply@example.kz>` |
+| `MAIL_DAILY_LIMIT` | сколько писем с кодом в сутки на всех (по умолчанию 100) |
+| `DEMO_RECOVERY_EMAIL` | почта демо-пользователя hospital2 для показа восстановления пароля |
 
 Пароли хранятся только в переменных окружения, в коде и в git их нет.
+
+## Восстановление пароля
+«Забыли пароль?» на входе: почта → код из 6 цифр из письма → новый пароль.
+- Почту пользователю задаёт администратор (вкладка «Пользователи»). У общих демо-аккаунтов hospital1 и clinic1 почты нет.
+- Код действует 10 минут, 5 попыток на код, повторная отправка через 60 секунд, не больше 5 писем пользователю и `MAIL_DAILY_LIMIT` писем всем за сутки.
+- В базе только хеш кода. Код не пишется в журнал и в логи. Ответ всегда «Если такая почта есть, мы отправили код».
+- После смены пароля все сессии пользователя закрываются, в журнале — `PASSWORD_RESET`.
+- Письма уходят через Brevo по HTTPS: на бесплатном Render порты SMTP закрыты.
+- Ежедневный сброс демо удаляет пользователей вместе с почтой; при создании демоданных hospital2 получает почту из `DEMO_RECOVERY_EMAIL`.
 
 ## Проверки
 ```bash
 npm run typecheck
-node --env-file=.env e2e/smoke.mjs   # и login, step3, step4, admin, flow, access
+node --env-file=.env e2e/smoke.mjs   # и login, step3, step4, admin, flow, access, reset
 ```
 Тесты запускать по одному: они работают с одной базой. Нужен Microsoft Edge.
+Для `e2e/reset.mjs` сервер запускается с поддельным Brevo: `BREVO_API_URL=http://127.0.0.1:3999/v3/smtp/email BREVO_API_KEY=test MAIL_FROM="Bridge 15 <test@example.com>" npm start`.
 
 Проверка опубликованного сайта: `BASE_URL=https://kopir-15.onrender.com node e2e/remote.mjs`.
 

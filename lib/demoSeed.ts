@@ -3,6 +3,7 @@
 import type { PrismaClient, Diagnosis, PatientStatus, Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { todayAlmaty, addDays, almatyMoment, almatyDateString } from "./dates";
+import { normalizeEmail } from "./email";
 
 
 // Детерминированный генератор случайных чисел, чтобы демо было одинаковым
@@ -47,6 +48,7 @@ export async function seedDemo(prisma: PrismaClient) {
   await prisma.trainingAttempt.deleteMany();
   await prisma.trainingCase.deleteMany();
   await prisma.session.deleteMany();
+  await prisma.passwordResetCode.deleteMany();
   await prisma.worseFlagEvent.deleteMany();
   await prisma.surveyResponse.deleteMany();
   await prisma.clinicComment.deleteMany();
@@ -69,6 +71,9 @@ export async function seedDemo(prisma: PrismaClient) {
     prisma.user.create({ data: { login, role, organizationId, patientId, passwordHash } });
   const uH1 = await mk("hospital1", "HOSPITAL", h1.id);
   const uH2 = await mk("hospital2", "HOSPITAL", h2.id);
+  // Почта для показа восстановления пароля: сброс демо удаляет пользователей, поэтому задаём её здесь
+  const recovery = normalizeEmail(process.env.DEMO_RECOVERY_EMAIL);
+  if (recovery) await prisma.user.update({ where: { id: uH2.id }, data: { email: recovery } });
   const uC1 = await mk("clinic1", "CLINIC", c1.id);
   const uC2 = await mk("clinic2", "CLINIC", c2.id);
   const uC3 = await mk("clinic3", "CLINIC", c3.id);

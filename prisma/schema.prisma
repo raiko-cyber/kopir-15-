@@ -56,6 +56,8 @@ model Organization {
 model User {
   id             String            @id @default(cuid())
   login          String            @unique
+  /// Почта для восстановления пароля. Заполняет администратор. Необязательная.
+  email          String?           @unique
   passwordHash   String
   role           Role
   organizationId String?
@@ -70,6 +72,26 @@ model User {
   flagEvents     WorseFlagEvent[]
   attempts       TrainingAttempt[]
   createdPatients Patient[]        @relation("createdBy")
+  resetCodes     PasswordResetCode[]
+}
+
+/// Коды восстановления пароля. Хранится только хеш кода и хеш токена, сами значения — нигде.
+model PasswordResetCode {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  /// Код введён верно: дальше действует только токен шага «новый пароль»
+  verifiedAt DateTime?
+  tokenHash  String?   @unique
+  /// Код больше не действует: пароль сменён или выслан новый код
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }
 
 model Session {
