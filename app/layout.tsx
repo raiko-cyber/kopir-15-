@@ -15,8 +15,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   preload("/scene-deep.webp", { as: "image" }); // в этом фоне отражается металл на всех страницах
   await ensureDailyDemoReset();
-  const { t, lang } = await getT();
-  const user = await getCurrentUser();
+  const [{ t, lang }, user] = await Promise.all([getT(), getCurrentUser()]);
   return (
     <html lang={lang}>
       <body className="min-h-screen text-slate-900 flex flex-col">

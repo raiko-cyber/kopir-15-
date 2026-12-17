@@ -156,7 +156,7 @@ export async function completeReset(token: string | undefined, passwordRaw: unkn
     return s.count + 1;
   });
   if (!changed) return "expired";
-  clearLoginFails(rec.user.login);
+  await clearLoginFails(rec.user.login);
   await audit(rec.user, "PASSWORD_RESET", "user", rec.userId, { via: "email", sessionsClosed: changed - 1 });
   return "ok";
 }

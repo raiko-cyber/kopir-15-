@@ -50,6 +50,7 @@ export async function seedDemo(prisma: PrismaClient) {
   await prisma.session.deleteMany();
   await prisma.passwordResetCode.deleteMany();
   await prisma.patientInvite.deleteMany();
+  await prisma.loginThrottle.deleteMany();
   await prisma.worseFlagEvent.deleteMany();
   await prisma.surveyResponse.deleteMany();
   await prisma.clinicComment.deleteMany();

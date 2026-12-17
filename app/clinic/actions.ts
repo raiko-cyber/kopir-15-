@@ -20,7 +20,9 @@ function done(id: string): never {
 
 function validAppointment(at: Date | null, discharge: Date) {
   if (!at) return false;
-  return at >= almatyMoment(discharge, 0) && at.getTime() <= Date.now() + 60 * 86_400_000;
+  const now = Date.now();
+  // Не раньше выписки, не раньше текущего времени (минута запаса на заполнение формы), не позже 60 дней
+  return at >= almatyMoment(discharge, 0) && at.getTime() >= now - 60_000 && at.getTime() <= now + 60 * 86_400_000;
 }
 
 /** Смена статуса — только на следующий по порядку */

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
-import { loadPatientOr403 } from "@/lib/patientAccess";
+import { redirect } from "next/navigation";
+import { canViewPatient } from "@/lib/permissions";
 import { getT, orgName } from "@/lib/i18n";
 import { addDays, almatyMoment, formatDate, formatDateTime, toAlmatyInput, todayAlmaty } from "@/lib/dates";
 import { STATUS_ORDER, deadlineInfo, nextStatus, registeredOnTime } from "@/lib/rules";
@@ -20,8 +21,8 @@ export default async function PatientCard({ params, searchParams }: {
   const user = await requireRole("CLINIC");
   const { id } = await params;
   const { ok, err } = await searchParams;
-  await loadPatientOr403(user, id, "view");
-  const p = await prisma.patient.findUniqueOrThrow({
+  // Один запрос: пациент вместе с историей, права проверяем по нему же
+  const p = await prisma.patient.findUnique({
     where: { id },
     include: {
       hospital: true,
@@ -31,12 +32,16 @@ export default async function PatientCard({ params, searchParams }: {
       flagEvents: { orderBy: { at: "desc" }, include: { user: { select: { login: true } } } },
     },
   });
-  await audit(user, "VIEW", "patient", p.id, { code: p.code });
-  const { t, lang } = await getT();
+  if (!p || !canViewPatient(user, p)) {
+    await audit(user, "DENIED", "patient", id, { mode: "view" });
+    redirect("/forbidden");
+  }
+  const [, { t, lang }] = await Promise.all([audit(user, "VIEW", "patient", p.id, { code: p.code }), getT()]);
   const info = deadlineInfo(p);
   const next = nextStatus(p.status);
   const defaultAppt = toAlmatyInput(almatyMoment(addDays(todayAlmaty(), 1), 10));
-  const minAppt = toAlmatyInput(almatyMoment(p.dischargeDate, 0));
+  const fromDischarge = almatyMoment(p.dischargeDate, 0);
+  const minAppt = toAlmatyInput(fromDischarge > new Date() ? fromDischarge : new Date()); // не в прошлом
   const yn = (b: boolean) => (b ? t("common.yes") : t("common.no"));
 
   return (

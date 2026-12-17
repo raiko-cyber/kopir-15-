@@ -13,9 +13,9 @@ const box = "panel space-y-3";
 export default async function UniversityPage({ searchParams }: { searchParams: Promise<{ err?: string; done?: string }> }) {
   const user = await requireRole("UNIVERSITY");
   const { err } = await searchParams;
-  await audit(user, "VIEW", "screen", "university");
-  const { t, lang } = await getT();
-  const [tasks, attempts] = await Promise.all([
+  const [, { t, lang }, tasks, attempts] = await Promise.all([
+    audit(user, "VIEW", "screen", "university"),
+    getT(),
     prisma.trainingCase.findMany({ orderBy: { order: "asc" } }),
     prisma.trainingAttempt.findMany({ where: { userId: user.id }, orderBy: { at: "asc" } }),
   ]);

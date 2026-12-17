@@ -1,5 +1,5 @@
 import type { RateResult } from "@/lib/rules";
-import type { TFn } from "@/lib/translate";
+import { fmtPct, type TFn } from "@/lib/translate";
 import { MetalSkin } from "./metal/Metal";
 
 export function RateCards({ r, t }: { r: RateResult; t: TFn }) {
@@ -16,7 +16,7 @@ export function RateCards({ r, t }: { r: RateResult; t: TFn }) {
         <div className="metal metal-deep rounded-[1.75rem] px-6 py-5 flex flex-col justify-between gap-3" style={{ "--bevel": 20 } as React.CSSProperties} data-testid="rate">
           <MetalSkin tone="deep" />
           <div className="text-lg font-semibold">{t("m.rate")}</div>
-          <div className="text-6xl font-bold tracking-tight leading-none">{r.ratePct === null ? t("common.noData") : r.ratePct + "%"}</div>
+          <div className="text-6xl font-bold tracking-tight leading-none">{r.ratePct === null ? t("common.noData") : fmtPct(r.ratePct)}</div>
         </div>
         <dl className="panel grid grid-cols-2 lg:grid-cols-5 gap-x-5 gap-y-4">
           {items.map(([k, v, c]) => (

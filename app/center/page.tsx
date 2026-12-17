@@ -5,7 +5,7 @@ import { getT, orgName } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/dates";
 import { MetalSkin } from "@/components/metal/Metal";
 import { MIN_GROUP, groupSummary, type GroupSummary } from "@/lib/rules";
-import type { TFn } from "@/lib/translate";
+import { fmtPct, type TFn } from "@/lib/translate";
 import { Charts } from "@/components/Charts";
 import { chartsData } from "@/lib/charts";
 
@@ -15,26 +15,25 @@ const td = "py-2 pr-3";
 
 function RateCell({ s, t }: { s: GroupSummary; t: TFn }) {
   if (s.tooSmall) return <span className="text-slate-600 italic" data-few="1">{t("common.fewData")}</span>;
-  return <b>{s.ratePct === null ? t("common.noData") : s.ratePct + "%"}</b>;
+  return <b>{s.ratePct === null ? t("common.noData") : fmtPct(s.ratePct)}</b>;
 }
 
 export default async function CenterPage() {
   const user = await requireRole("CENTER");
-  await audit(user, "VIEW", "screen", "center");
-  const { t, lang } = await getT();
-
-  // Берём только поля для расчёта: без кодов пациентов и рекомендаций
-  const [clinics, rows] = await Promise.all([
+  // Берём только поля для расчёта: без кодов пациентов и рекомендаций. Независимые запросы — параллельно
+  const [, { t, lang }, clinics, rows, lastAnswers] = await Promise.all([
+    audit(user, "VIEW", "screen", "center"),
+    getT(),
     prisma.organization.findMany({ where: { type: "CLINIC" }, orderBy: { nameRu: "asc" } }),
     prisma.patient.findMany({ select: { clinicId: true, diagnosis: true, dischargeDate: true, status: true, registeredAt: true, worseFlag: true } }),
+    // Последний ответ каждого пациента, без кодов и без привязки к пациенту
+    prisma.surveyResponse.findMany({
+      orderBy: [{ patientId: "asc" }, { at: "desc" }],
+      distinct: ["patientId"],
+      select: { gotMedicine: true, knowsDate: true, feltWorse: true },
+    }),
   ]);
   const all = groupSummary(rows);
-  // Последний ответ каждого пациента, без кодов и без привязки к пациенту
-  const lastAnswers = await prisma.surveyResponse.findMany({
-    orderBy: [{ patientId: "asc" }, { at: "desc" }],
-    distinct: ["patientId"],
-    select: { gotMedicine: true, knowsDate: true, feltWorse: true },
-  });
   const charts = chartsData(rows, lastAnswers);
   const data = clinics.map((c) => {
     const list = rows.filter((r) => r.clinicId === c.id);
@@ -57,7 +56,7 @@ export default async function CenterPage() {
       <section className="metal metal-deep rounded-[1.75rem] px-7 py-6" style={{ "--bevel": 20 } as React.CSSProperties} data-testid="overall">
         <MetalSkin tone="deep" />
         <div className="text-lg">{t("c.overall")}</div>
-        <div className="text-6xl font-bold tracking-tight my-1">{all.tooSmall ? t("common.fewData") : all.ratePct === null ? t("common.noData") : all.ratePct + "%"}</div>
+        <div className="text-6xl font-bold tracking-tight my-1">{all.tooSmall ? t("common.fewData") : all.ratePct === null ? t("common.noData") : fmtPct(all.ratePct)}</div>
         <p className="text-base mt-1">{t("m.formula")}</p>
       </section>
 

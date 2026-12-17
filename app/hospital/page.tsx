@@ -11,9 +11,9 @@ import { InviteButton } from "./InviteButton";
 
 export default async function HospitalPage() {
   const user = await requireRole("HOSPITAL");
-  await audit(user, "VIEW", "screen", "hospital");
-  const { t, lang, dict } = await getT();
-  const [clinics, patients] = await Promise.all([
+  const [, { t, lang, dict }, clinics, patients] = await Promise.all([
+    audit(user, "VIEW", "screen", "hospital"),
+    getT(),
     prisma.organization.findMany({ where: { type: "CLINIC" }, orderBy: { nameRu: "asc" } }),
     prisma.patient.findMany({
       where: patientScope(user), // только пациенты своего стационара

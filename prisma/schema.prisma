@@ -215,6 +215,14 @@ model AuditLog {
   @@index([at])
 }
 
+/// Счётчик ошибок входа: ключ «login:…» (5 ошибок — пауза 60 с) или «ip:…» (около 50 за 15 минут).
+model LoginThrottle {
+  key         String    @id
+  n           Int       @default(0)
+  windowStart DateTime  @default(now())
+  until       DateTime?
+}
+
 /// Одноразовый код первого входа пациента. Выдаёт больница пациента. В базе только хеши кода и токена.
 model PatientInvite {
   id          String    @id @default(cuid())

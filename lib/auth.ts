@@ -26,9 +26,15 @@ export async function verifyLogin(login: string, password: string) {
 
 export async function createSession(userId: string) {
   const token = crypto.randomBytes(32).toString("base64url");
-  await prisma.session.create({
-    data: { userId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + TTL_HOURS * 3_600_000) },
-  });
+  const now = new Date();
+  await Promise.all([
+    prisma.session.create({
+      data: { userId, tokenHash: hashToken(token), expiresAt: new Date(now.getTime() + TTL_HOURS * 3_600_000) },
+    }),
+    // Заодно убираем истёкшие сессии и старые счётчики ошибок входа
+    prisma.session.deleteMany({ where: { expiresAt: { lt: now } } }),
+    prisma.loginThrottle.deleteMany({ where: { windowStart: { lt: new Date(now.getTime() - 86_400_000) }, OR: [{ until: null }, { until: { lt: now } }] } }),
+  ]);
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",

@@ -16,14 +16,16 @@ export default async function PatientPage({ searchParams }: { searchParams: Prom
   const { ok, err, welcome } = await searchParams;
   if (!user.patientId) return null;
   // Только свои данные: id берётся из сессии
-  const p = await prisma.patient.findUniqueOrThrow({
-    where: { id: user.patientId },
-    select: { id: true, code: true, diagnosis: true, dischargeDate: true, status: true, appointmentAt: true,
-      recommendations: true, worseFlag: true, clinic: true, hospital: true,
-      surveys: { orderBy: { at: "desc" }, take: 5 } },
-  });
-  await audit(user, "VIEW", "patient", p.id, { self: true });
-  const { t, lang } = await getT();
+  const [p, , { t, lang }] = await Promise.all([
+    prisma.patient.findUniqueOrThrow({
+      where: { id: user.patientId },
+      select: { id: true, code: true, diagnosis: true, dischargeDate: true, status: true, appointmentAt: true,
+        recommendations: true, worseFlag: true, clinic: true, hospital: true,
+        surveys: { orderBy: { at: "desc" }, take: 5 } },
+    }),
+    audit(user, "VIEW", "patient", user.patientId, { self: true }),
+    getT(),
+  ]);
   const info = deadlineInfo(p);
   const yn = (b: boolean) => (b ? t("common.yes") : t("common.no"));
   const stepIdx = STATUS_ORDER.indexOf(p.status);

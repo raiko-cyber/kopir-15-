@@ -21,8 +21,7 @@ export default async function AdminPage({ searchParams }: {
   const admin = await requireRole("ADMIN");
   const sp = await searchParams;
   const tab = sp.tab === "orgs" || sp.tab === "audit" ? sp.tab : "users";
-  await audit(admin, "VIEW", "screen", "admin-" + tab);
-  const { t, lang } = await getT();
+  const [, { t, lang }] = await Promise.all([audit(admin, "VIEW", "screen", "admin-" + tab), getT()]);
   const tabs = ["users", "orgs", "audit"] as const;
 
   return (

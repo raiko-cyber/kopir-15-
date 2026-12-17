@@ -10,23 +10,27 @@ import { StatusBadge, DeadlineBadge, WorseBadge } from "@/components/Badges";
 import { RateCards } from "@/components/RateCards";
 import { Charts } from "@/components/Charts";
 import { chartsData } from "@/lib/charts";
+import { fmtPct } from "@/lib/translate";
 
 export default async function ClinicPage() {
   const user = await requireRole("CLINIC");
-  await audit(user, "VIEW", "screen", "clinic-queue");
-  const { t, lang } = await getT();
-  const patients = await prisma.patient.findMany({
-    where: patientScope(user), // только пациенты своей поликлиники
-    select: { id: true, code: true, diagnosis: true, dischargeDate: true, status: true, registeredAt: true,
-      appointmentAt: true, worseFlag: true, hospital: true },
-  });
-  // Последний ответ опроса каждого своего пациента — для диаграммы
-  const lastAnswers = await prisma.surveyResponse.findMany({
-    where: { patient: patientScope(user) },
-    orderBy: [{ patientId: "asc" }, { at: "desc" }],
-    distinct: ["patientId"],
-    select: { gotMedicine: true, knowsDate: true, feltWorse: true },
-  });
+  // Независимые запросы — параллельно
+  const [, { t, lang }, patients, lastAnswers] = await Promise.all([
+    audit(user, "VIEW", "screen", "clinic-queue"),
+    getT(),
+    prisma.patient.findMany({
+      where: patientScope(user), // только пациенты своей поликлиники
+      select: { id: true, code: true, diagnosis: true, dischargeDate: true, status: true, registeredAt: true,
+        appointmentAt: true, worseFlag: true, hospital: true },
+    }),
+    // Последний ответ опроса каждого своего пациента — для диаграммы
+    prisma.surveyResponse.findMany({
+      where: { patient: patientScope(user) },
+      orderBy: [{ patientId: "asc" }, { at: "desc" }],
+      distinct: ["patientId"],
+      select: { gotMedicine: true, knowsDate: true, feltWorse: true },
+    }),
+  ]);
   const charts = chartsData(patients, lastAnswers);
   const queue = sortQueue(patients.filter((p) => p.status !== "REGISTERED" || p.worseFlag));
   const registered = patients.filter((p) => p.status === "REGISTERED" && !p.worseFlag)
@@ -41,13 +45,29 @@ export default async function ClinicPage() {
         <RateCards r={rate} t={t} />
         <details className="row">
           <summary className="font-semibold cursor-pointer">{t("m.byDiag")}</summary>
-          <table className="w-full mt-2 text-left">
+          {/* На телефоне — карточки, на широком экране — таблица */}
+          <ul className="mt-2 grid gap-2 sm:hidden" data-testid="by-diag-cards">
+            {byDiag.map(({ d, r }) => (
+              <li key={d} className="rounded-2xl bg-white/70 px-4 py-3">
+                <div className="flex flex-wrap justify-between gap-x-3 font-semibold">
+                  <span>{t("diag." + d)}</span>
+                  <span>{r.ratePct === null ? t("common.noData") : fmtPct(r.ratePct)}</span>
+                </div>
+                <dl className="grid grid-cols-[1fr_auto] gap-x-3 text-base text-slate-700">
+                  <dt>{t("m.total")}</dt><dd>{r.total}</dd>
+                  <dt>{t("m.onTime")}</dt><dd>{r.onTime}</dd>
+                  <dt>{t("m.overdue")}</dt><dd>{r.overdueUnregistered}</dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <table className="w-full mt-2 text-left hidden sm:table">
             <thead><tr className="border-b"><th className="py-1">{t("field.diagnosis")}</th><th>{t("m.total")}</th><th>{t("m.onTime")}</th><th>{t("m.overdue")}</th><th>{t("m.rate")}</th></tr></thead>
             <tbody>
               {byDiag.map(({ d, r }) => (
                 <tr key={d} className="border-b last:border-0">
                   <td className="py-1">{t("diag." + d)}</td><td>{r.total}</td><td>{r.onTime}</td><td>{r.overdueUnregistered}</td>
-                  <td className="font-semibold">{r.ratePct === null ? t("common.noData") : r.ratePct + "%"}</td>
+                  <td className="font-semibold">{r.ratePct === null ? t("common.noData") : fmtPct(r.ratePct)}</td>
                 </tr>
               ))}
             </tbody>

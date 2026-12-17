@@ -68,7 +68,7 @@ npm run dev               # http://localhost:3000
 ## Проверки
 ```bash
 npm run typecheck
-node --env-file=.env e2e/smoke.mjs   # и login, step3, step4, admin, flow, access, reset, invite, charts
+node --env-file=.env e2e/smoke.mjs   # и login, step3, step4, admin, flow, access, reset, invite, charts, fixes
 ```
 Тесты запускать по одному: они работают с одной базой. Нужен Microsoft Edge.
 Для `e2e/reset.mjs` сервер запускается с поддельным Brevo: `BREVO_API_URL=http://127.0.0.1:3999/v3/smtp/email BREVO_API_KEY=test MAIL_FROM="Bridge 15 <test@example.com>" npm start`.

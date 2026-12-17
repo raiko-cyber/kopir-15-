@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { addDays, dateOnly, todayAlmaty } from "@/lib/dates";
 import { issueInvite, type Issued } from "@/lib/patientInvite";
+import { looksPersonal } from "@/lib/personal";
 
 export type TransferState = { ok?: string; error?: string; values?: Record<string, string>; invite?: Issued | null };
 const DIAGS = ["MI", "STROKE", "T2DM"] as const;
@@ -34,6 +35,7 @@ export async function transferPatient(_prev: TransferState, fd: FormData): Promi
     : null;
   if (!clinic) return fail("err.clinic");
   if (values.recommendations.length < 5 || values.recommendations.length > 2000) return fail("err.rec");
+  if (looksPersonal(values.recommendations)) return fail("err.recPersonal");
   if (values.doctorVerified !== "on") return fail("err.verified");
 
   let patientId: string;
