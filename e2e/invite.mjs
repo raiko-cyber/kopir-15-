@@ -58,12 +58,17 @@ try {
   const slipCode = (await H.locator("[data-testid=invite-code]").first().innerText()).trim();
   check("в QR нет кода входа", !qrUrl.includes(slipCode) && !qrUrl.includes(slipCode.replace("-", "")) && !qrUrl.includes("?"));
   check("на листке код пациента, код входа и адрес", await H.locator("[data-testid=invite-slip]").first().innerText().then((s) => s.includes("/login/first") && s.includes(slipCode)));
+  // Печать: окно печати подменяем, листок должен занять ровно одну страницу
+  await H.evaluate(() => { window.print = () => {}; });
+  await H.locator("[data-testid=invite-slip] button").click();
   await H.emulateMedia({ media: "print" });
-  const printVis = await H.evaluate(() => { const s = document.querySelector(".print-slip"); s.classList.add("printing");
-    const r = [getComputedStyle(s.querySelector("[data-testid=invite-code]")).visibility === "visible" && getComputedStyle(s.querySelector("[data-testid=invite-qr] svg")).visibility === "visible" ? "visible" : "hidden", getComputedStyle(document.querySelector("h2")).visibility, getComputedStyle(s.querySelector("button")).display];
-    s.classList.remove("printing"); return r; });
+  const onPaper = await H.evaluate(() => ({ copy: getComputedStyle(document.querySelector(".print-copy")).display, rest: [...document.body.children].filter((e) => !e.classList.contains("print-copy") && e.getClientRects().length).length, button: getComputedStyle(document.querySelector(".print-copy button")).display }));
+  check("при печати виден только листок, без кнопки", onPaper.copy === "block" && onPaper.rest === 0 && onPaper.button === "none", JSON.stringify(onPaper));
+  const pages = (await H.pdf({ format: "A4" })).toString("latin1").match(/\/Type\s*\/Page[^s]/g)?.length;
+  check("листок занимает одну страницу", pages === 1, String(pages));
   await H.emulateMedia({ media: "screen" });
-  check("при печати виден только листок, без кнопки", printVis[0] === "visible" && printVis[1] === "hidden" && printVis[2] === "none", printVis.join(","));
+  await H.evaluate(() => dispatchEvent(new Event("afterprint")));
+  check("после печати копия листка убрана", (await H.locator(".print-copy").count()) === 0);
   const p1 = await prisma.patient.findUnique({ where: { code: C1 }, include: { invites: true } });
   const raw1 = code1.replace("-", "");
   check("в базе хеш, а не код", p1.invites.length === 1 && p1.invites[0].codeHash.length === 64 && !JSON.stringify(p1.invites).includes(raw1));
@@ -163,8 +168,12 @@ try {
   const pauseMsg = await Q.locator("#first-message").innerText();
   check("ответ тот же, что при ошибке, и с «подождите 15 минут»", pauseMsg === e1 && pauseMsg.includes("подождите 15 минут"), pauseMsg);
   const lk = await prisma.patientInvite.findFirst({ where: { patientId: p3.id }, orderBy: { createdAt: "desc" } });
-  check("код не сгорел, а встал на паузу 15 минут", !lk.usedAt && lk.lockedUntil > new Date(Date.now() + 14 * 60_000) && lk.lockedUntil < new Date(Date.now() + 16 * 60_000));
-  await prisma.patientInvite.update({ where: { id: lk.id }, data: { lockedUntil: new Date(Date.now() - 1000) } }); // прошло 15 минут
+  const key = await prisma.loginThrottle.findFirst({ where: { key: { startsWith: "invite:" + lk.id + ":" } } });
+  check("код не сгорел, пауза стоит только на этом адресе", !lk.usedAt && !lk.lockedUntil && key?.n > 5);
+  const other = await (await browser.newContext({ extraHTTPHeaders: { "cf-connecting-ip": "203.0.113.50" } })).newPage();
+  await enter(other, C3, code3);
+  check("чужие 5 ошибок не мешают пациенту с другого адреса", path(other) === "/login/first/password");
+  await prisma.$executeRaw`UPDATE "LoginThrottle" SET "windowStart" = "windowStart" - interval '16 minutes' WHERE "key" LIKE 'invite:%'`; // прошло 15 минут
   await enter(Q, C3, code3);
   check("после паузы верный код принимается", path(Q) === "/login/first/password");
   // 14 дней
@@ -221,6 +230,7 @@ try {
   results.push("FAIL исключение: " + e.message);
 } finally {
   await prisma.patient.deleteMany({ where: { code: { startsWith: "INV-" } } });
+  await prisma.loginThrottle.deleteMany({ where: { key: { startsWith: "invite:" } } });
   await prisma.$disconnect();
   await browser.close();
 }

@@ -82,6 +82,13 @@ try {
   await prisma.loginThrottle.deleteMany({ where: { key: { startsWith: "ip:" } } });
   check("после снятия паузы вход снова работает", (await enter("clinic1", PW)).ok === true);
 
+  // Подделка адреса: cf-connecting-ip ставит Cloudflare, x-forwarded-for посетитель может дописать сам
+  const from = (real, fake, login, pw) => fetch(BASE + "/login/enter", { method: "POST", headers: { Origin: BASE, "cf-connecting-ip": real, "x-forwarded-for": fake + ", " + real }, body: new URLSearchParams({ login, password: pw }) }).then((r) => r.json());
+  for (let i = 0; i < 50; i++) await from("203.0.113.9", "198.51.100.7", "sp-" + RUN + "-" + i, "wrong");
+  check("чужой адрес нельзя заблокировать подделкой", (await from("198.51.100.7", "198.51.100.7", "hospital1", PW)).ok === true);
+  check("блокируется настоящий адрес", (await from("203.0.113.9", "192.0.2.1", "hospital1", PW)).reason === "locked");
+  await prisma.loginThrottle.deleteMany({ where: { key: { startsWith: "ip:" } } });
+
   // 5. ИИН и телефон в рекомендациях
   const H = await login("hospital1");
   async function transfer(code, rec) {

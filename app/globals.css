@@ -90,14 +90,17 @@ h1, h2 { letter-spacing: -.022em; line-height: 1.15; text-wrap: balance; }
   .btn, .login-body, .elastic-line path { transition: none; }
 }
 
-/* Печать листка с кодом пациента: на бумаге только он */
+/* Печать листка с кодом пациента: на бумаге только его копия, одна страница, крупно для пожилых */
+.print-copy { display: none; }
 @media print {
-  html:has(.print-slip.printing), body:has(.print-slip.printing) { background: #fff !important; }
-  body:has(.print-slip.printing) * { visibility: hidden !important; }
-  html body .print-slip.printing, html body .print-slip.printing * { visibility: visible !important; }
-  html body .print-slip.printing { position: fixed; left: 0; top: 0; width: 100%; border-color: #000; }
-  html body .print-slip.printing .no-print { display: none !important; }
-  html body .print-slip.printing { font-size: 16pt; }
-  html body .print-slip.printing [data-testid=invite-code] { font-size: 28pt; }
-  html body .print-slip.printing svg { width: 5cm; height: 5cm; }
+  html:has(.print-copy), body:has(> .print-copy) { background: #fff !important; min-height: 0 !important; }
+  html:has(.print-copy) { font-size: 25px; }
+  body:has(> .print-copy) > :not(.print-copy) { display: none !important; }
+  .print-copy { display: block; border-color: #000; box-shadow: none; }
+  .print-copy .no-print { display: none !important; }
+  .print-copy .slip-body { flex-direction: column; }
+  .print-copy [data-testid="invite-code"] { font-size: 1.9rem; white-space: nowrap; }
+  .print-copy [data-testid="invite-qr"] svg { width: 9rem; height: 9rem; }
+  .print-copy [data-testid="invite-qr"] { text-align: left; }
+  .print-copy [data-testid="invite-qr"] figcaption { max-width: none; }
 }

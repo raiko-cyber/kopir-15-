@@ -14,19 +14,29 @@ export function InviteSlip({ invite, t, lang }: { invite: Issued; t: T; lang: st
   // В QR только адрес страницы первого входа. Кода входа в нём нет.
   const url = site ? site + "/login/first" : "";
   const qr = url ? qrPath(url) : null;
+  // Печатаем копию листка, остальную страницу прячем (см. @media print). На телефоне window.print() не ждёт
+  // окончания печати, поэтому копию убираем по событию afterprint, а не сразу.
+  const copy = useRef<HTMLElement | null>(null);
+  const clear = () => { copy.current?.remove(); copy.current = null; };
+  useEffect(() => { addEventListener("afterprint", clear); return () => { removeEventListener("afterprint", clear); clear(); }; }, []);
   function print() {
-    box.current?.classList.add("printing");
+    clear();
+    const c = box.current!.cloneNode(true) as HTMLElement;
+    c.classList.add("print-copy");
+    c.setAttribute("aria-hidden", "true");
+    c.removeAttribute("data-testid");
+    document.body.append(c);
+    copy.current = c;
     window.print();
-    box.current?.classList.remove("printing");
   }
   return (
     <div ref={box} className="print-slip rounded-2xl border-2 border-dashed border-brand-600 bg-white px-5 py-4 space-y-3 text-xl leading-snug" data-testid="invite-slip">
       <p className="font-bold text-2xl text-brand-800">{t("inv.slipTitle")}</p>
-      <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 items-baseline flex-1 min-w-[15rem]">
+      <div className="slip-body flex flex-wrap items-start gap-x-5 gap-y-3">
+      <dl className="grid sm:grid-cols-[auto_1fr] gap-x-4 sm:gap-y-2 items-baseline flex-1 min-w-0 sm:min-w-[15rem]">
         <dt className="text-slate-700">{t("inv.site")}</dt><dd className="font-semibold break-all">{site}/login/first</dd>
         <dt className="text-slate-700">{t("field.code")}</dt><dd className="text-2xl font-bold">{invite.patientCode}</dd>
-        <dt className="text-slate-700">{t("inv.code")}</dt><dd className="text-3xl sm:text-4xl font-bold tracking-[.15em] font-mono" data-testid="invite-code">{invite.code}</dd>
+        <dt className="text-slate-700">{t("inv.code")}</dt><dd className="text-3xl sm:text-4xl font-bold tracking-[.15em] font-mono whitespace-nowrap" data-testid="invite-code">{invite.code}</dd>
         <dt className="text-slate-700">{t("inv.until")}</dt><dd className="font-semibold">{expires}</dd>
       </dl>
       {qr && (

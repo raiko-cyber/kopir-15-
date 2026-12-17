@@ -8,9 +8,11 @@ import { audit } from "./audit";
 import { hashPassword, hashToken, type CurrentUser } from "./auth";
 import { normalizeEmail } from "./email";
 import { passwordLevel } from "./passwordStrength";
+import { bump, clientIp } from "./throttle";
 
 export const INVITE_DAYS = 14;
-export const INVITE_ATTEMPTS = 5;
+export const INVITE_ATTEMPTS = 5;      // ошибок с одного адреса за 15 минут
+const INVITE_ATTEMPTS_ALL = 100;       // ошибок со всех адресов до общей паузы: 31^8 вариантов так не подобрать
 export const INVITE_PAUSE_MS = 15 * 60_000;
 const TOKEN_TTL_MS = 15 * 60_000;
 // Без похожих символов: нет 0/O, 1/I/L
@@ -60,7 +62,8 @@ async function findPatientForInvite(patientCodeRaw: unknown) {
 /**
  * Шаг 1. Верная пара «код пациента + код из больницы» → токен шага «пароль». Иначе null (ответ всегда один).
  * Верный код действует, пока вход не создан: повторный ввод выдаёт новый токен, старый гаснет, счётчик ошибок обнуляется.
- * После 5 ошибок код не сгорает, а встаёт на паузу 15 минут (в паузе не принимается и верный код).
+ * После 5 ошибок код не сгорает, а этому адресу даётся пауза до 15 минут (в паузе не принимается и верный код).
+ * Пауза по адресу, поэтому посторонний, зная только P-0123, не может закрыть пациенту вход.
  */
 export async function verifyInvite(patientCodeRaw: unknown, inviteRaw: unknown): Promise<string | null> {
   const code = normalizeInvite(inviteRaw);
@@ -72,22 +75,25 @@ export async function verifyInvite(patientCodeRaw: unknown, inviteRaw: unknown):
     orderBy: { createdAt: "desc" },
   });
   if (!rec) return null;
-  // Атомарно: попытка засчитывается, только если код не на паузе и ошибок меньше 5
+  const mine = "invite:" + rec.id + ":" + (await clientIp());
+  if ((await bump(mine)) > INVITE_ATTEMPTS) return null;
+  // Атомарно: попытка засчитывается, только если нет общей паузы
   const spent = await prisma.patientInvite.updateMany({
-    where: { id: rec.id, usedAt: null, attempts: { lt: INVITE_ATTEMPTS }, OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }] },
+    where: { id: rec.id, usedAt: null, attempts: { lt: INVITE_ATTEMPTS_ALL }, OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }] },
     data: { attempts: { increment: 1 } },
   });
   if (spent.count === 0) return null;
   const ok = crypto.timingSafeEqual(Buffer.from(hashCode(rec.id, code), "hex"), Buffer.from(rec.codeHash, "hex"));
   if (!ok) {
-    // Пятая ошибка: пауза 15 минут, счётчик с нуля (условие атомарное — паузу ставит один запрос)
+    // Слишком много ошибок с разных адресов: общая пауза 15 минут, счётчик с нуля (условие атомарное — паузу ставит один запрос)
     await prisma.patientInvite.updateMany({
-      where: { id: rec.id, attempts: { gte: INVITE_ATTEMPTS } },
+      where: { id: rec.id, attempts: { gte: INVITE_ATTEMPTS_ALL } },
       data: { attempts: 0, lockedUntil: new Date(Date.now() + INVITE_PAUSE_MS) },
     });
     await audit(null, "INVITE_FAILED", "patient", p.id, { attempt: rec.attempts + 1 });
     return null;
   }
+  await prisma.loginThrottle.deleteMany({ where: { key: mine } });
   const token = crypto.randomBytes(32).toString("base64url");
   const done = await prisma.patientInvite.updateMany({
     where: { id: rec.id, usedAt: null },

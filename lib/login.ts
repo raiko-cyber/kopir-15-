@@ -1,8 +1,8 @@
-import { headers } from "next/headers";
 import { createSession, verifyLogin } from "./auth";
 import { audit } from "./audit";
 import { prisma } from "./db";
 import { HOME } from "./permissions";
+import { bump, clientIp } from "./throttle";
 
 export type LoginResult = { ok: true; to: string } | { ok: false; reason: "1" | "locked" };
 
@@ -10,23 +10,6 @@ export type LoginResult = { ok: true; to: string } | { ok: false; reason: "1" | 
 // По логину: 5 ошибок подряд — пауза 60 секунд. По адресу мягко: около 50 ошибок за 15 минут
 // (в больнице у всех сотрудников часто один внешний адрес).
 const LOGIN_MAX = 5, LOGIN_PAUSE_MS = 60_000, IP_MAX = 50;
-
-async function clientIp() {
-  const h = await headers();
-  return (h.get("x-forwarded-for")?.split(",")[0].trim() || h.get("x-real-ip") || "local").slice(0, 64);
-}
-
-// Колонки без часового пояса и хранят UTC (так пишет Prisma), поэтому сравниваем с timezone('utc', now()).
-/** Атомарно +1 ошибка в окне 15 минут; возвращает число ошибок в окне */
-async function bump(key: string): Promise<number> {
-  const rows = await prisma.$queryRaw<{ n: number }[]>`
-    INSERT INTO "LoginThrottle" ("key", "n", "windowStart") VALUES (${key}, 1, timezone('utc', now()))
-    ON CONFLICT ("key") DO UPDATE SET
-      "n" = CASE WHEN "LoginThrottle"."windowStart" < timezone('utc', now()) - interval '15 minutes' THEN 1 ELSE "LoginThrottle"."n" + 1 END,
-      "windowStart" = CASE WHEN "LoginThrottle"."windowStart" < timezone('utc', now()) - interval '15 minutes' THEN timezone('utc', now()) ELSE "LoginThrottle"."windowStart" END
-    RETURNING "n"`;
-  return Number(rows[0]?.n ?? 0);
-}
 
 /** После смены пароля по почте счётчик ошибок по логину обнуляется. */
 export async function clearLoginFails(login: string) {
