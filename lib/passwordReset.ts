@@ -60,27 +60,40 @@ function resetMail(to: string, code: string) {
 export async function requestResetCode(emailRaw: unknown): Promise<void> {
   const user = await findUser(normalizeEmail(emailRaw));
   if (!user?.email) return;
-  const now = Date.now(), dayAgo = new Date(now - DAY_MS);
-  const [last, userDay, allDay] = await Promise.all([
-    prisma.passwordResetCode.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" } }),
-    prisma.passwordResetCode.count({ where: { userId: user.id, createdAt: { gt: dayAgo } } }),
-    prisma.passwordResetCode.count({ where: { createdAt: { gt: dayAgo } } }),
-  ]);
-  if (last && now - last.createdAt.getTime() < RESEND_SEC * 1000) return;
-  if (userDay >= PER_USER_PER_DAY || allDay >= dailyLimit()) {
-    await audit(user, "RESET_LIMIT", "user", user.id, { scope: userDay >= PER_USER_PER_DAY ? "user" : "all" });
+  const email = user.email;
+  type Outcome = { code: string } | { limit: "user" | "all" } | null;
+  let outcome: Outcome;
+  try {
+    // Пауза, лимиты и создание кода — под одной блокировкой: одновременные запросы идут по очереди,
+    // поэтому из пачки запросов письмо получает только первый
+    outcome = await prisma.$transaction(async (tx): Promise<Outcome> => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(150015)`;
+      const now = Date.now(), dayAgo = new Date(now - DAY_MS);
+      const last = await tx.passwordResetCode.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" } });
+      if (last && now - last.createdAt.getTime() < RESEND_SEC * 1000) return null;
+      const userDay = await tx.passwordResetCode.count({ where: { userId: user.id, createdAt: { gt: dayAgo } } });
+      if (userDay >= PER_USER_PER_DAY) return { limit: "user" };
+      const allDay = await tx.passwordResetCode.count({ where: { createdAt: { gt: dayAgo } } });
+      if (allDay >= dailyLimit()) return { limit: "all" };
+      const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+      const id = "rc" + crypto.randomBytes(12).toString("hex");
+      await tx.passwordResetCode.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } }); // старые коды гаснут
+      await tx.passwordResetCode.create({ data: { id, userId: user.id, codeHash: hashCode(id, code), expiresAt: new Date(now + CODE_TTL_MIN * 60_000) } });
+      return { code };
+    }, { maxWait: 10_000, timeout: 10_000 });
+  } catch (e) {
+    console.error("Восстановление пароля: запрос кода не удался", (e as Error).name);
     return;
   }
-  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
-  const id = "rc" + crypto.randomBytes(12).toString("hex");
-  await prisma.$transaction([
-    prisma.passwordResetCode.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } }), // старые коды гаснут
-    prisma.passwordResetCode.create({ data: { id, userId: user.id, codeHash: hashCode(id, code), expiresAt: new Date(now + CODE_TTL_MIN * 60_000) } }),
-  ]);
+  if (!outcome) return;
+  if ("limit" in outcome) {
+    await audit(user, "RESET_LIMIT", "user", user.id, { scope: outcome.limit });
+    return;
+  }
   await audit(user, "RESET_REQUEST", "user", user.id);
-  // Письмо уходит в фоне: время ответа не должно выдавать, есть ли такая почта
-  void sendMail(resetMail(user.email, code)).then((ok) => { if (!ok) return audit(user, "RESET_MAIL_FAILED", "user", user.id); });
-  void prisma.passwordResetCode.deleteMany({ where: { createdAt: { lt: new Date(now - 2 * DAY_MS) } } }).catch(() => {});
+  // Письмо — после транзакции и в фоне: время ответа не должно выдавать, есть ли такая почта
+  void sendMail(resetMail(email, outcome.code)).then((ok) => { if (!ok) return audit(user, "RESET_MAIL_FAILED", "user", user.id); });
+  void prisma.passwordResetCode.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 2 * DAY_MS) } } }).catch(() => {});
 }
 
 /** Шаг 2. Верный код → одноразовый токен для шага «новый пароль». Иначе null. Не больше 5 попыток на код. */

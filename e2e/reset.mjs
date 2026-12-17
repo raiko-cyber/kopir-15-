@@ -107,7 +107,7 @@ try {
   await B.evaluate(() => { const i = document.querySelector("input[name=password]"); i.removeAttribute("minlength"); });
   await B.fill("input[name=password]", "123");
   await Promise.all([B.waitForURL(/error=weak/, { timeout: 15000 }), B.click("form:has(input[name=password]) button[type=submit]")]);
-  check("короткий пароль не принимается", await B.getByText("Пароль слишком короткий или слишком простой").isVisible());
+  check("короткий пароль не принимается", await B.getByText("Пароль слишком короткий или слишком простой").waitFor({ timeout: 10000 }).then(() => true, () => false));
   await B.fill("input[name=password]", NEWPW);
   await Promise.all([B.waitForURL((x) => x.pathname === "/login", { timeout: 15000 }), B.click("form:has(input[name=password]) button[type=submit]")]);
   check("пароль сменён — сообщение на входе", (await B.locator("[role=status]").innerText()).includes("Пароль изменён"));
@@ -148,6 +148,22 @@ try {
   await Promise.all([C.waitForURL(/sent=1/, { timeout: 15000 }), C.click("[data-testid=resend]")]);
   const m4 = await waitMail(4);
   check("кнопка «Отправить код ещё раз» присылает новый код", !!m4);
+
+  // 30 одновременных запросов на одну почту — ровно одно письмо
+  await allowResend(u.id);
+  {
+    const html = await (await fetch(BASE + "/login/forgot")).text();
+    const emailForm = html.split("<form").find((f) => f.includes('name="email"')) ?? "";
+    const actionField = emailForm.match(/name="(\$ACTION_ID_[0-9a-f]+)"/)?.[1];
+    check("форма шага 1 работает без JavaScript (есть ACTION_ID)", !!actionField);
+    const before30 = mails.length;
+    const send = () => { const fd = new FormData(); fd.append(actionField, ""); fd.append("email", EMAIL);
+      return fetch(BASE + "/login/forgot", { method: "POST", body: fd, headers: { Origin: BASE }, redirect: "manual" }).then((r) => r.status, () => 0); };
+    const statuses = await Promise.all(Array.from({ length: 30 }, send));
+    await sleep(4000);
+    check("30 одновременных запросов: ответы без ошибок сервера", statuses.every((s) => s > 0 && s < 500), statuses.join(","));
+    check("30 одновременных запросов: ровно 1 письмо", mails.length - before30 === 1, String(mails.length - before30));
+  }
 
   // Дневной лимит на пользователя: 5 писем в сутки
   await allowResend(u.id);

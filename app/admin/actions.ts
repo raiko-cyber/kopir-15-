@@ -65,6 +65,7 @@ export async function resetPassword(fd: FormData) {
   await prisma.$transaction([
     prisma.user.update({ where: { id }, data: { passwordHash: await hashPassword(password) } }),
     prisma.session.deleteMany({ where: { userId: id } }),
+    prisma.passwordResetCode.updateMany({ where: { userId: id, usedAt: null }, data: { usedAt: new Date() } }), // коды по почте гаснут
   ]);
   await audit(admin, "UPDATE", "user", id, { login: u.login, password: "reset" }); // сам пароль в журнал не пишем
   go("users", "ok=1");
